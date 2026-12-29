@@ -53,8 +53,11 @@ export class Trail {
     Object.assign(this, { def, ds: DS, sh: def.shoulder ?? 3.6 });
     // ---- raw plan
     const k = [], g = [], w = [], b = []; this.feats = [];
-    const steep = def.steep ?? 1.25; let gr = (def.grade ?? -0.11) * steep, wi = def.width ?? 4.4; let carry = 0;
-    for (let c of def.seq) {
+    const steep = def.steep ?? 1.25; let gr = (def.grade ?? -0.11) * steep, wi = def.width ?? 4.4; 
+    // def.more: [[before which piece, pieces], ...] makes the track longer. What was there keeps its shape, and old(s) tells where a spot of the first version lies now
+    const plan = def.seq.flatMap((c, i) => [...(def.more || []).filter((m) => m[0] === i).flatMap((m) => [['in'], ...m[1], ['out']]), c]); this.extra = []; let was = null;
+    for (let c of plan) {
+      if (c[0] === 'in') { was = [k.length, gr, wi]; continue; } if (c[0] === 'out') { const own = was[0] * DS - this.extra.reduce((s, e) => s + e[1], 0); this.extra.push([own, (k.length - was[0]) * DS, was[0], k.length]); [, gr, wi] = was; continue; }
       const o = c[c.length - 1] && typeof c[c.length - 1] === 'object' && !Array.isArray(c[c.length - 1]) ? c[c.length - 1] : {}; if (o.g !== undefined) gr = o.g < -0.08 ? o.g * steep : o.g; if (o.w !== undefined) wi = o.w;
       if (c[0] === 'c') { c = [c[0], c[1], c[2] * 1.3]; const L = Math.abs(c[1]) * D2R * c[2], n = Math.max(1, Math.round(L / DS)), kk = c[1] * D2R / (n * DS); for (let i = 0; i < n; i++) { k.push(kk); g.push(gr); w.push(wi + 0.5); b.push(o.berm ?? 1); } } else if (c[0] === 's') { const n = Math.round(c[1] / DS); for (let i = 0; i < n; i++) { k.push(0); g.push(gr); w.push(wi); b.push(0); } } else { // feature on its own straight, with a run-up and a run-out
         const f = makeFeature(Profile, c[0], { seed: this.feats.length + 1, ...o, g: gr }), pre = o.pre ?? 4, post = o.post ?? 5, n = Math.round((pre + f.len + post) / DS); f.s0 = k.length * DS + pre; if (f.tread) f.s0 = Math.ceil(f.s0 / f.tread) * f.tread; /* the ground counts its steps from the start of the track */ f.s1 = f.s0 + f.len; f.o = o; this.feats.push(f); for (let i = 0; i < n; i++) { k.push(0); g.push(gr); w.push(o.w ?? wi); b.push(0); } }
@@ -65,6 +68,7 @@ export class Trail {
     let x = 0, z = 0, y = 0, a = (def.yaw ?? 0) * D2R;
     for (let i = 0; i <= n; i++) { const j = Math.min(i, n - 1); this.x[i] = x; this.z[i] = z; this.y[i] = y; this.a[i] = a; this.w[i] = WW[j] / 2; this.b[i] = BB[j]; this.k[i] = K[j]; a += K[j] * DS; x += Math.sin(a - K[j] * DS / 2) * DS; z += Math.cos(a - K[j] * DS / 2) * DS; y += GG[j] * DS; }
     this.len = n * DS; const low = this.y[n]; for (let i = 0; i <= n; i++) this.y[i] -= low; this.top = this.y[0];
+    this.moved = this.extra.reduce((m, [, , i, j]) => [m[0] + this.x[j] - this.x[i], m[1] + this.z[j] - this.z[i]], [0, 0]); this.risen = this.extra.reduce((m, [, , i, j]) => m + this.y[i] - this.y[j], 0); // where the end has gone, and how much higher the start lies
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i <= n; i++) { x0 = Math.min(x0, this.x[i]); x1 = Math.max(x1, this.x[i]); z0 = Math.min(z0, this.z[i]); z1 = Math.max(z1, this.z[i]); }
     this.box = { x0, x1, z0, z1 }; this.bounds = { x0: Math.floor(x0 - 34), x1: Math.ceil(x1 + 34), z0: Math.floor(z0 - 24), z1: Math.ceil(z1 + 40) };
     // ---- lookup: which stretch is close to a cell
@@ -91,6 +95,9 @@ export class Trail {
   at(A, s) { const f = clamp(s / DS, 0, this.n - 1e-6), i = Math.floor(f); return A[i] + (A[i + 1] - A[i]) * (f - i); }
   point(s, l = 0) { const a = this.at(this.a, s); return [this.at(this.x, s) + Math.cos(a) * l, this.at(this.z, s) - Math.sin(a) * l]; }
   yaw(s) { return this.at(this.a, s); }
+  /** spots in the long stretch that was put in, one every `step` metres */
+  fresh(step, off = 40) { const [, , i, j] = this.extra[this.extra.length - 1] || [0, 0, 0, 0], o = []; for (let s = i * DS + off; s < j * DS - off; s += step) o.push(s); return o; }
+  old(s) { return this.extra.reduce((r, [at, len]) => (s >= at ? r + len : r), s); }
   feat(s) { const j = this.fi[clamp(Math.round(s / DS), 0, this.n)]; if (j < 0) return null; const f = this.feats[j]; return s >= f.s0 && s <= f.s1 ? f : null; }
   // height above the base line at (s, l): features, banked turns, fine roughness
   rel(s, l, w, eye = false) { // eye: with every stone and root, as it is drawn. The wheels ride on the smooth track in between
@@ -122,12 +129,12 @@ export class Trail {
   makeHill() {
     const M = this.margin = this.def.margin ?? 110, c = this.hc = 3, b = this.box, x0 = this.hx = b.x0 - M, z0 = this.hz = b.z0 - M, W = this.hw = Math.ceil((b.x1 - b.x0 + 2 * M) / c) + 1, H = this.hh = Math.ceil((b.z1 - b.z0 + 2 * M) / c) + 1, o = new Float32Array(W * H), dd = this.dist = new Float32Array(W * H);
     // the general fall of the slope along z, from the trail itself
-    const P = []; for (let i = 0; i <= this.n; i += 9) P.push([this.x[i], this.z[i], this.y[i]]); const zs = b.z0, ze = b.z1, N = 24, sum = new Float64Array(N + 1), cnt = new Float64Array(N + 1); for (const [, z, y] of P) { const u = (z - zs) / (ze - zs) * N, i = Math.min(N - 1, Math.floor(u)), t = u - i; sum[i] += y * (1 - t); cnt[i] += 1 - t; sum[i + 1] += y * t; cnt[i + 1] += t; }
+    const P = []; for (let i = 0; i <= this.n; i += 9) P.push([this.x[i], this.z[i], this.y[i]]); const zs = b.z0, ze = b.z1, N = clamp(Math.round((ze - zs) / 36), 24, 72), sum = new Float64Array(N + 1), cnt = new Float64Array(N + 1); for (const [, z, y] of P) { const u = (z - zs) / (ze - zs) * N, i = Math.min(N - 1, Math.floor(u)), t = u - i; sum[i] += y * (1 - t); cnt[i] += 1 - t; sum[i + 1] += y * t; cnt[i + 1] += t; }
     const prof = this.prof = Array.from(sum, (v, i) => v / Math.max(cnt[i], 1e-6)); for (let k = 0; k < 6; k++) for (let i = 1; i < N; i++) prof[i] = (prof[i - 1] + 2 * prof[i] + prof[i + 1]) / 4; const g0 = (prof[1] - prof[0]) / ((ze - zs) / N);
     this.fall = (z) => { const u = (z - zs) / (ze - zs) * N; if (u <= 0) return prof[0] + Math.min(this.def.above ?? 130, (zs - z) * Math.max(0.1, -g0) * 1.15); if (u >= N) return prof[N] - (this.def.below ?? 6) * (1 - Math.exp(-(z - ze) / 60)); const i = Math.floor(u); return lerp(prof[i], prof[i + 1], u - i); };
     const res = P.map(([x, z, y]) => y - this.fall(z)), amp = this.def.rough ?? 5;
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const px = x0 + i * c, pz = z0 + j * c; let sw = 1 / (70 * 70 * 70 * 70 / 400), sr = 0, md = 1e9; for (let k = 0; k < P.length; k++) { const dx = px - P[k][0], dz = pz - P[k][1], d2 = dx * dx + dz * dz; if (d2 < md) md = d2; const q = 1 / (d2 * d2 / 400 + d2 * 0.05 + 4); sw += q; sr += q * res[k]; }
+    let N0 = P, R0 = res; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const px = x0 + i * c, pz = z0 + j * c; if (!i) { const on = P.map((p) => Math.abs(p[1] - pz) < 240); N0 = P.filter((_, n) => on[n]); R0 = res.filter((_, n) => on[n]); } let sw = 1 / (70 * 70 * 70 * 70 / 400), sr = 0, md = 1e9; for (let k = 0; k < N0.length; k++) { const dx = px - N0[k][0], dz = pz - N0[k][1], d2 = dx * dx + dz * dz; if (d2 < md) md = d2; const q = 1 / (d2 * d2 / 400 + d2 * 0.05 + 4); sw += q; sr += q * R0[k]; }
       const d = Math.sqrt(md), e = Math.min(i, j, W - 1 - i, H - 1 - j) * c, edge = smoothstep(0, 45, e); dd[j * W + i] = d;
       const side = this.def.side ? this.def.side(this, px, pz, d) : 0;
       const cut = this.gorge ? this.gorgeAt(px, pz) : 0;

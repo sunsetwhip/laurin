@@ -13,7 +13,7 @@ import { Hero, polar, place, mix, MID } from './hero.js';
 import { SUN_DIR } from './env.js';
 import { Fall } from './fall.js';
 import { Fx } from './fx.js';
-import { RUN_MAPS, MAX_STARS, CLOCK, DOWNHILL, PLUS, SECOND, Run, goals, starsOf, totalStars, result, migrate } from './run.js';
+import { RUN_MAPS, MAX_STARS, CLOCK, downhill, PLUS, SECOND, Run, goals, starsOf, totalStars, result, migrate } from './run.js';
 import { Rig } from './rig.js';
 import { setDetail } from './body.js';
 import { SLOTS, CATALOG, SKINS, DEFAULT_EQUIP, BIKE_EQUIP, itemById, lookFrom, modsFrom, statText, rarity, patternColor } from './shop.js';
@@ -34,6 +34,7 @@ import { place as rankAt } from './board.js';
 import { friendsPanel } from './friends.js';
 import { Maker, STARTER } from './maker.js';
 import { Atlas } from './atlas.js';
+import { AIR } from './atlasdata.js';
 import { clamp, lerp, wrapPi } from './noise.js';
 
 const $ = (id) => document.getElementById(id);
@@ -687,9 +688,9 @@ function startRun() {
   if (later(startRun)) return; if (party.match) { startPlay(); return; }
   if (duel) endDuel(true);
   $('runEnd').classList.add('hide'); if (rode && !moving) dissolve(0.45); if (rode) back ??= herePos(); const spot = save.spot; spawnAt(P.TRAIL ? P.SPAWNS[0].id : spot); if (P.TRAIL) save.spot = spot;
-  runClips = []; best.begin(P.MAP.id, save.ghost !== false); run = new Run(P.TRAIL?.gates); run.rec = save.runs[P.MAP.id]; doneT = 0; trailS = 0; hud.quiet = true;
+  runClips = []; best.begin(P.MAP.id, save.ghost !== false); run = new Run(P.TRAIL?.gates, P.TRAIL?.len); run.rec = save.runs[P.MAP.id]; doneT = 0; trailS = 0; hud.quiet = true;
   $('runBar').classList.remove('hide'); document.body.classList.add('running'); $('runLbl').textContent = 'Punkte'; $('runRec').textContent = run.rec?.best ? `Rekord ${mark1(run.rec.best)}` : 'Noch kein Rekord'; runHud(); runDots();
-  hud.toast(run.gates ? 'Drop in' : `${CLOCK} Sekunden`, run.gates ? `${clock(DOWNHILL)} Minuten bis ins Ziel, jedes Tor gibt ${PLUS} Sekunden dazu` : 'Fahr, wo du willst. Jeder Trick zählt', 'bank');
+  hud.toast(run.gates ? 'Drop in' : `${CLOCK} Sekunden`, run.gates ? `${clock(run.t)} Minuten bis ins Ziel, jedes Tor gibt ${PLUS} Sekunden dazu` : 'Fahr, wo du willst. Jeder Trick zählt', 'bank');
   startPlay();
 }
 function stopRun() { best.end(); run = null; hud.quiet = false; document.body.classList.remove('running'); $('runBar').classList.add('hide'); }
@@ -724,7 +725,7 @@ function runMenu() {
 function wayText(k, m) {
   const all = party.others.map(([i]) => party.names.get(i)).join(' und '); if (k === 'duel') return [`90 Sekunden gegen ${all}. Es geht los, sobald alle auf der Map sind.`]; if (k === 'whip') return [`Einer macht einen Trick vor, die anderen machen ihn nach. Wer ${WORD} voll hat, ist raus. Es geht los, sobald alle auf der Map sind.`]; if (k !== 'run') return null;
   const r = save.runs[m.id], b = r?.best || 0, n = starsOf(m.id, r), at = rankAt(save, m.id);
-  return [m.trail ? `Vom Berg bis ins Ziel. Du hast ${clock(DOWNHILL)} Minuten, jedes Tor gibt ${PLUS} Sekunden dazu.` : `Fahr ${CLOCK} Sekunden, wo du willst. Jeder Trick zählt.`, [b ? `Rekord ${mark1(b)}` : '', n < 4 ? `${n ? 'Nächster' : 'Erster'} Stern ab ${mark1(goals(m.id)[n])}` : 'Alle Sterne geholt', at ? at.n ? `Platz ${at.n} von ${at.of}${at.next ? `, vor dir ${at.next.name} mit ${mark1(at.next.v)}` : ' unter Freunden'}` : `${at.next.name} hat hier ${mark1(at.next.v)}` : ''].filter(Boolean).join(' · ')];
+  return [m.trail ? `Vom Berg bis ins Ziel. Du hast ${AIR[m.id]?.len ? clock(downhill(AIR[m.id].len)) : 'gut zwei'} Minuten, jedes Tor gibt ${PLUS} Sekunden dazu.` : `Fahr ${CLOCK} Sekunden, wo du willst. Jeder Trick zählt.`, [b ? `Rekord ${mark1(b)}` : '', n < 4 ? `${n ? 'Nächster' : 'Erster'} Stern ab ${mark1(goals(m.id)[n])}` : 'Alle Sterne geholt', at ? at.n ? `Platz ${at.n} von ${at.of}${at.next ? `, vor dir ${at.next.name} mit ${mark1(at.next.v)}` : ' unter Freunden'}` : `${at.next.name} hat hier ${mark1(at.next.v)}` : ''].filter(Boolean).join(' · ')];
 }
 $('runAgain').onclick = startRun; $('runRe').onclick = () => openReplay([...runClips].sort((a, b) => b.pts - a.pts).slice(0, 4)); $('runMenu').onclick = () => { $('runEnd').classList.add('hide'); openMenu(); };
 

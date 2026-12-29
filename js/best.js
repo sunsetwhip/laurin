@@ -5,7 +5,7 @@ import { getDetail, setDetail } from './body.js';
 import { Clip, N, X, QUATS, TURN, hold, strike } from './record.js';
 import { tagSprite } from './party.js';
 
-const KEY = 'sunsetwhip.geist.', V = 2, M = N + 1, MAX = 1500, WIDE = new Set([0, 1, 2, X.wheel]); // V: goes up when a map is rebuilt; M: the last value of a pose is its time
+const KEY = 'sunsetwhip.geist.', V = 2, M = N + 1, MAX = 2600, WIDE = new Set([0, 1, 2, X.wheel]); // V: goes up when a map is rebuilt; M: the last value of a pose is its time
 const fine = (c) => (c === N ? 1000 : WIDE.has(c) ? 512 : c >= X.vel && c < X.vel + 3 ? 64 : 1024);
 const flow = async (b, S) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(S)).arrayBuffer());
 
@@ -21,6 +21,7 @@ export async function unfold(s, n) {
   return D;
 }
 /** gives back what the stored rides take up: the player's own save goes first */
+const keyOf = (map) => KEY + map + (/^dh_/.test(map) ? '.2' : ''); // the downhill tracks were made longer: an older ride would leave the track
 export function dropRides() { try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k); } catch {} }
 
 // ---- how he looks: pale light, strongest at the rim, and nothing of what lies behind the outer skin
@@ -40,10 +41,10 @@ export class BestRide {
   constructor(h) { this.h = h; this.mem = new Map(); this.rig = null; this.ride = null; this.now = null; this.t = 0; this.v = new Float32Array(M); this.sig = ''; this.ready = false; }
   async load(map) {
     if (this.mem.has(map)) return this.mem.get(map); let r = null;
-    try { const q = JSON.parse(localStorage.getItem(KEY + map) || 'null'); if (q?.v === V && q.n > 8 && q.n <= MAX && typeof q.d === 'string') { const D = await unfold(q.d, q.n); if (D) r = { n: q.n, D, p: q.p, s: q.s }; } } catch (e) { console.warn('geist', e?.message || e); }
+    try { const q = JSON.parse(localStorage.getItem(keyOf(map)) || 'null'); if (q?.v === V && q.n > 8 && q.n <= MAX && typeof q.d === 'string') { const D = await unfold(q.d, q.n); if (D) r = { n: q.n, D, p: q.p, s: q.s }; } } catch (e) { console.warn('geist', e?.message || e); }
     this.mem.set(map, r); return r;
   }
-  has(map) { try { return !!this.mem.get(map) || !!localStorage.getItem(KEY + map); } catch { return false; } }
+  has(map) { try { return !!this.mem.get(map) || !!localStorage.getItem(keyOf(map)); } catch { return false; } }
   /** a run begins. on: the best one is to be seen */
   begin(map, on) {
     this.hide(); this.now = { map, n: 0, D: new Float32Array(400 * M), p: [], last: -1, at: 0 }; this.t = 0; this.ride = null; const me = this.now;
@@ -82,6 +83,6 @@ export class BestRide {
   /** this run is the new record */
   keep(score) {
     const q = this.now; if (!q || q.n < 9) return; const D = q.D.slice(0, q.n * M), r = { n: q.n, D, p: q.p, s: score }; this.mem.set(q.map, r); if (!globalThis.CompressionStream) return;
-    fold(D, q.n).then((d) => { const s = JSON.stringify({ v: V, n: q.n, p: q.p, s: score, d }); try { localStorage.setItem(KEY + q.map, s); } catch { dropRides(); try { localStorage.setItem(KEY + q.map, s); } catch {} } }).catch((e) => console.warn('geist', e?.message || e));
+    fold(D, q.n).then((d) => { const s = JSON.stringify({ v: V, n: q.n, p: q.p, s: score, d }); try { localStorage.setItem(keyOf(q.map), s); } catch { dropRides(); try { localStorage.setItem(keyOf(q.map), s); } catch {} } }).catch((e) => console.warn('geist', e?.message || e));
   }
 }

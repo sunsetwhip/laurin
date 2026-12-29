@@ -1,10 +1,11 @@
-// Runs against the clock. In a park: 30 seconds, ride where you want, every trick counts. On a downhill: a minute and a half from the top to the finish, and every gate adds a few seconds.
+// Runs against the clock. In a park: 30 seconds, ride where you want, every trick counts. On a downhill: about two and a half minutes from the top to the finish, depending on how long the track is, and every gate adds a few seconds.
 import { COINS } from './coins.js';
 import { SHOW } from './hud.js';
 export const RUN_MAPS = ['park', 'kuppel', 'wald', 'bowls', 'halle', 'big', 'mega', 'city', 'paris', 'gizeh', 'tokio', 'santorin', 'rom', 'eis', 'mauer', 'bikepark', 'dh_wald', 'dh_kueste', 'dh_alp', 'dh_canyon', 'dh_island', 'dh_fuji', 'dh_chile', 'dh_nepal', 'dh_fjord', 'dh_kauai', 'dh_maroc'];
 export const MAX_STARS = RUN_MAPS.length * 4;
-export const CLOCK = 30, DOWNHILL = 90, PLUS = 5, SECOND = 500; // seconds in a park, on a downhill, added by a gate; points for every second left at the finish
-const GOALS = { free: [10000, 25000, 50000, 100000], trail: [20000, 60000, 100000, 150000], mega: [40000, 90000, 180000, 300000] }; // the giant line: two seconds in the air, three times in a row
+export const CLOCK = 30, PLUS = 5, SECOND = 500; // seconds in a park, added by a gate; points for every second left at the finish
+export const downhill = (len) => Math.round(len / 80) * 5; // seconds for a track of this length
+const GOALS = { free: [10000, 25000, 50000, 100000], trail: [40000, 110000, 190000, 300000], mega: [40000, 90000, 180000, 300000] }; // the giant line: two seconds in the air, three times in a row
 export const goals = (map) => (/^dh_/.test(map) ? GOALS.trail : GOALS[map] || GOALS.free);
 const reached = (map, v) => goals(map).filter((g) => v >= g).length;
 /** stars of a map: from the best run, never fewer than were earned under earlier rules (r.s) */
@@ -19,7 +20,7 @@ export function migrate(runs) { for (let [m, r] of Object.entries(runs || {})) {
 const base = (n) => n.replace(/^(Fakie|Double|Triple|Quad|Quint|\d+x) /, '').replace(/ Out$/, '');
 export class Run {
   /** gates: metres along the trail, the last one is the finish; none in a park */
-  constructor(gates = null) { this.gates = gates; this.t = gates ? DOWNHILL : CLOCK; this.list = []; this.names = new Map(); this.points = this.bonus = this.gate = this.crashes = this.tail = this.late = this.last = 0; this.go = false; this.over = ''; }
+  constructor(gates = null, len = 0) { this.gates = gates; this.t = gates ? downhill(len) : CLOCK; this.list = []; this.names = new Map(); this.points = this.bonus = this.gate = this.crashes = this.tail = this.late = this.last = 0; this.go = false; this.over = ''; }
   get total() { return this.points + this.bonus; }
   /** a trick was landed. n: its place in the combo. The same trick again is worth less, linked tricks are worth more, a downhill has room for more of them and pays less for each */
   trick(name, pts, n = 1) {
