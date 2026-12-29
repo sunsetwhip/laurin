@@ -173,6 +173,8 @@ const HUES = (l) => { const n = l.length; return l.map((c, i) => (i < n - 1 ? `h
 const HUEN = (l) => l.map((c, i) => (i < l.length - 1 ? `mod(bid, ${l.length}.0) < ${i + 0.5} ? ` : '') + `vec3(${c.map((v) => v.toFixed(3)).join(',')})`).join(' : '); // one after the other, by the number of the house
 export const HOUSES = {
   hill: { home: 1, set: 'plast', col: [1.5, 1.5, 1.5], bay: 2.5, fl: 2.75, win: [0.27, 0.73, 0.32, 0.82], frame: [0.9, 0.9, 0.86], shut: 0, ribs: 1, pal: HUES([[0.1, 0.42, 0.42], [0.8, 0.5, 0.09], [0.55, 0.08, 0.05], [0.09, 0.2, 0.46], [0.74, 0.32, 0.35], [0.17, 0.38, 0.16], [0.76, 0.27, 0.07], [0.8, 0.77, 0.7], [0.4, 0.29, 0.5], [0.36, 0.56, 0.68]]) },
+  // painted brick and bare brick, small dark holes for windows. worn: the paint has come off in places
+  adobe: { home: 1, set: 'brikw', sc: 0.38, col: [1.35, 1.35, 1.35], bay: 2.9, fl: 2.8, win: [0.33, 0.67, 0.4, 0.78], frame: [0.15, 0.12, 0.09], shut: 0, worn: 1, dn: 0.26, doors: [[0.16, 0.09, 0.05], [0.05, 0.16, 0.2], [0.24, 0.13, 0.06], [0.09, 0.09, 0.09]], foot: [0.52, 0.42, 0.31], sill: [0.4, 0.38, 0.34], pal: HUES([[0.15, 0.32, 0.15], [0.48, 0.15, 0.13], [0.4, 0.19, 0.12], [0.17, 0.37, 0.19], [0.58, 0.23, 0.21], [0.52, 0.34, 0.17], [0.4, 0.12, 0.095], [0.13, 0.27, 0.13], [0.55, 0.49, 0.39]]) },
   stone: { home: 1, set: 'brikw', col: [0.62, 0.58, 0.52], bay: 2.7, fl: 2.6, win: [0.3, 0.7, 0.34, 0.78], frame: [0.12, 0.26, 0.5], shut: 0, pal: 'mix(vec3(0.95), vec3(1.25, 1.2, 1.1), h2)' },
   // the long white fronts of Paris: shops at street level, iron rails in front of the tall windows
   paris: { set: 'brikw', col: [0.98, 0.9, 0.74], bay: 2.3, fl: 3.15, win: [0.27, 0.73, 0.1, 0.82], frame: [0.86, 0.86, 0.84], shut: 0, rails: 1, pal: 'mix(vec3(0.9), vec3(1.1, 1.08, 1.03), h2)' },
@@ -184,7 +186,7 @@ export const HOUSES = {
   turf: { home: 1, set: 'board', col: [0.95, 0.4, 0.3], bay: 2.4, fl: 2.4, win: [0.3, 0.7, 0.36, 0.78], frame: [0.92, 0.92, 0.9], shut: 0, pal: 'mix(vec3(1.0, 0.72, 0.62), vec3(0.62, 0.85, 1.1), step(0.6, h2))' },
 };
 export function frontMaterial(i, lit = 0.1) {
-  const v = HOUSES[i] || FRONTS[i % FRONTS.length], m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), set = scan(v.set), sc = { plast: 0.3, form: 0.28, brick: 0.75, brikw: 0.55, board: 0.5 }[v.set];
+  const v = HOUSES[i] || FRONTS[i % FRONTS.length], m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), set = scan(v.set), sc = v.sc ?? { plast: 0.3, form: 0.28, brick: 0.75, brikw: 0.55, board: 0.5 }[v.set];
   const decl = `
 varying vec2 vF; uniform float uLit; uniform sampler2D tSign; float hs(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 gEm;`;
@@ -193,6 +195,7 @@ vec3 N0 = normalize(vTN), T = normalize(cross(vec3(0.0, 1.0, 0.0), N0)); vec3 dx
 vec4 mk = texture2D(tMask, vF * 0.021); gEm = vec3(0.0);
 vec2 su = vF * ${f(sc)}; vec3 wa = texture2D(tMap, su).rgb; vec3 wn = texture2D(tNR, su).xyz; vec3 wall = wa * ${v3(v.col)}; float ro = wn.z; vec2 k = (wn.xy * 2.0 - 1.0) * tNStr; gWN = normalize(N0 + T * k.x + vec3(0.0, k.y, 0.0));
 { float bid = floor(vF.x / ${f(v.bay * 120)}), h1 = hs(vec2(bid, 3.0)), h2 = hs(vec2(bid, 8.0)); wall = mix(vec3(dot(wall, vec3(0.33))), wall, 0.8 + 0.4 * h2) * mix(0.86, 1.2, h1); ${v.pal ? `wall *= ${v.pal};` : v.set === 'plast' || v.set === 'form' ? "vec3 pal = h2 < 0.2 ? vec3(1.08, 0.93, 0.72) : h2 < 0.38 ? vec3(1.05, 0.78, 0.62) : h2 < 0.54 ? vec3(0.86, 0.95, 0.9) : h2 < 0.7 ? vec3(1.1, 1.07, 1.0) : h2 < 0.86 ? vec3(0.8, 0.9, 1.0) : vec3(1.1, 0.86, 0.8); wall *= pal;" : 'wall *= mix(vec3(1.08, 0.97, 0.88), vec3(0.95, 0.98, 1.03), h2);'} } // every house its own shade
+${v.worn ? '{ float we = smoothstep(0.53, 0.64, mk.b * 0.5 + texture2D(tMask, vF * 0.083 + 0.31).g * 0.5 + 0.13 * smoothstep(1.3, 0.0, vF.y)); wall = mix(wall, wa * vec3(0.7, 0.34, 0.21), we * 0.9); }' : ''}
 wall *= mix(0.72, 1.08, mk.g) * mix(0.86, 1.06, texture2D(tMask, vF * vec2(0.09, 0.012)).r); wall *= 1.0 - 0.25 * smoothstep(1.4, 0.0, vF.y) ;
 vec2 cs = vec2(${f(v.bay)}, ${f(v.fl)}), g = vF / cs; vec2 id = floor(g), q = fract(g); vec4 R = vec4(${v.win.map(f).join(',')}); ${v.home ? `const bool shop = false; float bi2 = floor(vF.x / ${f(v.bay * 120)}); bool dr = id.y < 0.5 && hs(vec2(id.x * 3.0, bi2 + 7.0)) < ${v.dn ?? 0.34}; if (dr) R = vec4(0.5 - 0.46 / cs.x, 0.5 + 0.46 / cs.x, 0.0, 2.1 / cs.y); ${v.ribs ? '{ float rf = (1.0 - smoothstep(0.012, 0.035, px)) * step(0.0, vF.y); gWN = normalize(gWN + T * cos(vF.x * 78.0) * 0.5 * rf); wall *= 1.0 - 0.14 * rf * (0.5 + 0.5 * sin(vF.x * 78.0)); }' : ''} if (vF.y < 0.0) { R = vec4(3.0); ${v.foot === 'wall' ? 'wall /= 0.75;' : `wall = wa * ${v3(v.foot ?? [0.5, 0.45, 0.38])} * mix(0.62, 1.08, mk.r);`} }` : 'const bool dr = false; bool shop = id.y < 0.5; if (shop) R = vec4(0.05, 0.95, 0.1, 0.82);'}
 float det = 1.0 - smoothstep(0.18, 0.55, max(fw.x / cs.x, fw.y / cs.y)); // far away: only the average is left

@@ -7,6 +7,7 @@ import { fbm, rng, smoothstep, clamp } from './noise.js';
 import { shape, leafMaterial, KIND, twin } from './plants.js';
 import { U } from './gfx.js';
 import { BEDS } from './trail.js';
+import { SAND } from './terrain.js';
 
 export const LAND_TOL = { low: 0.0075, mid: 0.0048, high: 0.003, ultra: 0.0022 };
 // ---------------------------------------------------------------- the net
@@ -112,11 +113,12 @@ ${G.wood ? `{ // woods. Each tree has a number: thin them out and single ones st
 ${G.ash && o.peak ? `float gAsh = 0.0; { vec2 q = vTW.xz - vec2(${o.peak.x.toFixed(1)}, ${o.peak.z.toFixed(1)}); gAsh = smoothstep(${(o.peak.r * 1.05).toFixed(1)}, ${(o.peak.r * 0.62).toFixed(1)}, length(q) + (k1.g - 0.5) * 260.0 + (k3.r - 0.5) * 60.0); col = mix(col, vec3(0.052, 0.047, 0.046) * (0.7 + 0.6 * k3.g) * mix(1.0, fine, 0.6), gAsh); rough = mix(rough, 0.9, gAsh); }` : ''} // a cone of black ash
 ${o.snow !== undefined ? `{ float sn = ${G.ash && o.peak ? '(1.0 - gAsh) * ' : ''}smoothstep(${(o.snow - 45).toFixed(1)}, ${(o.snow + 75).toFixed(1)}, vTW.y + (k1.b - 0.5) * 120.0 - knob * 45.0 + (k3.g - 0.5) * 30.0) * smoothstep(0.47, 0.6, N1.y - knob * 0.17 + (fine - 1.0) * 0.12 + (k3.b - 0.5) * 0.1); col = mix(col, vec3(0.84, 0.88, 0.94), sn); gWN = normalize(mix(gWN, N1, sn)); rough = mix(rough, 0.7, sn); }` : ''}
 ${o.sandY !== undefined ? `{ float sd = (1.0 - smoothstep(${o.sandY.toFixed(2)}, ${(o.sandY + 1.6).toFixed(2)}, vTW.y + (k3.g - 0.5) * 1.4)) * smoothstep(0.75, 0.9, N1.y); col = mix(col, ${v3(G.beach ?? [0.66, 0.53, 0.36])} * (0.85 + 0.3 * k3.g), sd); float wet = 1.0 - smoothstep(${(o.sandY - 2.6).toFixed(2)}, ${(o.sandY - 1.9).toFixed(2)}, vTW.y); col *= 1.0 - 0.45 * wet; rough = mix(rough, 0.95 - 0.6 * wet, sd); }` : ''}
+${o.sands ? `{ float z = vTW.z + (k3.g - 0.5) * 50.0, dh = max(max(${o.hole.x0.toFixed(1)} - vTW.x, vTW.x - ${o.hole.x1.toFixed(1)}), max(${o.hole.z0.toFixed(1)} - vTW.z, vTW.z - ${o.hole.z1.toFixed(1)})), sz = smoothstep(${(o.sands[0] - 15).toFixed(1)}, ${(o.sands[0] + 45).toFixed(1)}, z) * (1.0 - smoothstep(${(o.sands[1] - 45).toFixed(1)}, ${(o.sands[1] + 15).toFixed(1)}, z)) * (1.0 - smoothstep(640.0, 1100.0, dh)); col = mix(col, ${v3(SAND)} * (0.9 + 0.2 * k3.r), sz); rough = mix(rough, 0.95, sz); gWN = mix(gWN, N1, sz); }` : ''}
 gWN = normalize(gWN); gRo = rough; diffuseColor.rgb = max(col, 0.0);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRo;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gWN, 0.0)).xyz);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= gLandSun; reflectedLight.directSpecular *= gLandSun; reflectedLight.indirectDiffuse *= gSky; reflectedLight.indirectSpecular *= gSky * 0.6;');
   };
-  const key = `land${kind}${o.tile}${o.ox}|${o.oz}|${o.trees}|${o.snow}|${o.sandY}|${Object.values(o.hole).map((v) => v.toFixed(1))}`; m.customProgramCacheKey = () => key; m.userData.sig = key; return m;
+  const key = `land${kind}${o.tile}${o.ox}|${o.oz}|${o.trees}|${o.snow}|${o.sandY}|${o.sands ?? ''}|${Object.values(o.hole).map((v) => v.toFixed(1))}`; m.customProgramCacheKey = () => key; m.userData.sig = key; return m;
 }
 
 // ---------------------------------------------------------------- the trees

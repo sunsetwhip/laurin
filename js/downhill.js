@@ -1,5 +1,5 @@
 // The downhill tracks: plan, features and mountains around them. s = straight, c = turn (degrees, + is left, radius),
-// everything else is a feature on its own straight. g = grade, w = width. How long a jump is follows from the pace he comes with (v, if it is not the usual one): see makeFeature()
+// everything else is a feature on its own straight. g = grade, w = width (drawn half as broad again, see trail.js), bank = height of the slopes beside it. How long a jump is follows from the pace he comes with (v, if it is not the usual one): see makeFeature()
 import { fbm, smoothstep } from './noise.js';
 import { mountains } from './land.js';
 
@@ -14,7 +14,7 @@ const WALL = { berm: 1.4 }, LANE = { berm: 0.75 };
 /** seq: the track. more: [[before which piece of seq, pieces], ...] what was put in later to make it longer; see Trail.old() */
 export const TRAILS = {
   dh_wald: {
-    ground: 'forest', width: 4.6, steep: 1.1, rough: 7, macro: mountains({ tile: 'alp', k: 0.42, lift: 34, near: 60, wide: 800, open: 260, ox: 900, oz: 2600 }), grade: -0.1,
+    bank: 7, ground: 'forest', width: 4.6, steep: 1.1, rough: 7, macro: mountains({ tile: 'alp', k: 0.42, lift: 34, near: 60, wide: 800, open: 260, ox: 900, oz: 2600 }), grade: -0.1,
     more: [
       [2, [...row(2, 1.2), ['whale', { h: 1.6, len: 31 }]]],
       [28, [['c', 45, 17], ...row(3, 1.6, { g: -0.12 }), ['c', -110, 13], ['roots', { len: 16, amp: 0.08 }], ...drops(2, 1.6), ['c', 130, 13, WALL], ['whale', { h: 1.8, len: 32 }], ['gap', { h: 2, ang: 36, down: 27, pre: 9, g: -0.12 }], ['c', -65, 15], ...shot(30, { wood: 8 }), ...snake(60, 13.5), ['table', { h: 1.8, ang: 35, down: 26, pre: 12 }], ['roll', { n: 3 }], ['gap', { h: 2.2, ang: 36, down: 27, pre: 11, g: -0.13 }], ['s', 8]]],
@@ -27,7 +27,7 @@ export const TRAILS = {
     ],
   },
   dh_alp: {
-    ground: 'alpine', crag: 0.85, layer: 2.4, width: 4.8, rough: 9, macro: mountains({ tile: 'alp', k: 1.05, lift: 120, near: 40, wide: 760, open: 420, ox: 2300, oz: 1500 }), grade: -0.12, above: 260,
+    bank: 10, ground: 'alpine', crag: 0.85, layer: 2.4, width: 4.8, rough: 9, macro: mountains({ tile: 'alp', k: 1.05, lift: 120, near: 40, wide: 760, open: 420, ox: 2300, oz: 1500 }), grade: -0.12, above: 260,
     more: [
       [2, [['gap', { h: 1.7, ang: 35, down: 26, pre: 9 }], ['whale', { h: 1.7, len: 32 }], ['table', { h: 1.8, ang: 35, down: 25, pre: 7 }]]],
       [31, [['c', -50, 18], ...row(2, 2, { g: -0.14 }, 'gap'), ['c', 115, 15, WALL], ['rocks', { len: 18, amp: 0.14 }], ...drops(2, 2, { g: -0.14 }), ['c', -130, 14], ['whale', { h: 2, len: 34 }], ['table', { h: 2, ang: 35, down: 26, pre: 9 }], ['c', 65, 17], ...shot(38, { h: 3.7 }), ...snake(-62, 15), ...row(3, 1.9, { g: -0.13 }), ['s', 10]]],
@@ -39,7 +39,7 @@ export const TRAILS = {
     ],
   },
   dh_canyon: {
-    ground: 'canyon', crag: 1, layer: 1.9, width: 4.6, rough: 5, grade: -0.12, above: 60, below: 3,
+    bank: 3, ground: 'canyon', crag: 1, layer: 1.9, width: 4.6, rough: 5, grade: -0.12, above: 60, below: 3,
     macro: mountains({ tile: 'canyon', k: 0.95, lift: 16, near: 80, wide: 420, open: 120, ox: 1500, oz: 1000 }),
     // walls of rock along the track, in steps like real layers
     side: (T, x, z, d) => { const n = fbm(x * 0.017 + 9, z * 0.017, 3), h = smoothstep(9, 46, d + n * 16) * (15 + 13 * n), st = 4.2, q = h / st, f = q - Math.floor(q); return (Math.floor(q) + smoothstep(0.5, 0.95, f)) * st; },
@@ -54,7 +54,7 @@ export const TRAILS = {
     ],
   },
   dh_kueste: {
-    ground: 'coast', crag: 0.8, layer: 1.7, width: 4.6, rough: 5, grade: -0.09, above: 120, below: 5, sea: -3.2,
+    bank: 8, ground: 'coast', crag: 0.8, layer: 1.7, width: 4.6, rough: 5, grade: -0.09, above: 120, below: 5, sea: -3.2,
     macro: mountains({ tile: 'alp', k: 0.36, lift: 36, near: 110, wide: 780, open: 0, ox: 3100, oz: 700, down: 14 }),
     more: [
       [2, [['whale', { h: 1.6, len: 31 }], ...row(2, 1.4)]],
@@ -67,7 +67,7 @@ export const TRAILS = {
   },
   // ---- lava, moss and hills in all colours
   dh_island: {
-    ground: 'lava', crag: 0.7, layer: 2.2, width: 4.8, rough: 6, grade: -0.115, above: 200, below: 4,
+    bank: 6, ground: 'lava', crag: 0.7, layer: 2.2, width: 4.8, rough: 6, grade: -0.115, above: 200, below: 4,
     macro: mountains({ tile: 'alp', k: 0.62, lift: 46, near: 70, wide: 640, open: 700, ox: 700, oz: 3300, peak: { x: 330, z: 1580, h: 380, r: 700 } }),
     more: [
       [2, [...row(2, 1.5), ['whale', { h: 1.7, len: 32 }]]],
@@ -81,7 +81,7 @@ export const TRAILS = {
   },
   // ---- cherry trees and red gates below the volcano
   dh_fuji: {
-    ground: 'sakura', width: 4.8, rough: 5, grade: -0.095, above: 90, below: 5,
+    bank: 6, ground: 'sakura', width: 4.8, rough: 5, grade: -0.095, above: 90, below: 5,
     macro: mountains({ tile: 'alp', k: 0.2, lift: 12, near: 90, wide: 700, open: 900, ox: 900, oz: 2600, peak: { x: -150, z: 2650, h: 760, r: 2300 } }),
     more: [
       [2, [['whale', { h: 1.5, len: 31 }], ['table', { h: 1.5, ang: 33, down: 25, pre: 8 }]]],
@@ -93,23 +93,23 @@ export const TRAILS = {
       ['table', { h: 1.8, ang: 34, down: 26, pre: 12 }], ['c', -90, 15], ['s', 6], ['c', 60, 17], ['gap', { h: 2.3, ang: 36, down: 28, pre: 18, g: -0.13, big: 1 }], ['s', 18, { g: -0.07, w: 6 }], ['table', { h: 1.7, ang: 34, down: 25, w: 7, g: -0.09 }], ['s', 30, { g: -0.02, w: 8 }], ['s', 24, { g: 0 }],
     ],
   },
-  // ---- down through a town: stairs, corners between coloured houses, ramps of wood
+  // ---- down through a village on bare earth, between houses of painted brick
   dh_chile: {
-    ground: 'barrio', width: 4.6, shoulder: 1.9, rough: 3, grade: -0.12, above: 70, below: 4, sea: -3.2,
+    ground: 'barrio', width: 4.6, shoulder: 3, rough: 3, grade: -0.12, above: 70, below: 4, sea: -3.2,
     macro: mountains({ tile: 'alp', k: 0.24, lift: 26, near: 120, wide: 800, open: 0, ox: 2100, oz: 3300, down: 14 }),
     more: [
-      [2, [['table', { h: 1.5, ang: 33, down: 25, wood: 5, pre: 11, g: -0.12 }], ['drop', { h: 1.7, up: 9, deck: 4, pre: 9, g: -0.12 }]]],
-      [25, [['c', 82, 14, LANE], ['stairs', { len: 26, g: -0.19, pre: 5 }], ...row(2, 1.7, { wood: 6, g: -0.12 }), ['c', -88, 14, LANE], ...drops(2, 1.8, { g: -0.12 }), ['c', 90, 14, LANE], ['stairs', { len: 36, g: -0.2, pre: 5 }], ['roll', { n: 2, g: -0.12 }], ['c', -84, 14, LANE], ...shot(24, { h: 3, wood: 8, w: 5.6, g: -0.14 }), ['c', 75, 15, { ...LANE, w: 4.6 }], ['stairs', { len: 28, g: -0.2, pre: 5 }], ['gap', { h: 2.1, ang: 35, down: 27, wood: 7, pre: 13, g: -0.13 }], ['c', -75, 15, LANE], ['table', { h: 1.9, ang: 34, down: 26, wood: 6, pre: 12, g: -0.12 }], ['s', 8]]],
+      [2, [['table', { h: 1.5, ang: 33, down: 25, pre: 11, g: -0.12 }], ['drop', { wood: 0, h: 1.7, up: 9, deck: 4, pre: 9, g: -0.12 }]]],
+      [25, [['c', 82, 14, LANE], ['whale', { h: 1.4, len: 26, g: -0.19, pre: 5 }], ...row(2, 1.7, { g: -0.12 }), ['c', -88, 14, LANE], ...drops(2, 1.8, { wood: 0, g: -0.12 }), ['c', 90, 14, LANE], ['whale', { h: 1.6, len: 36, g: -0.2, pre: 5 }], ['roll', { n: 2, g: -0.12 }], ['c', -84, 14, LANE], ...shot(24, { h: 3, w: 5.6, g: -0.14 }), ['c', 75, 15, { ...LANE, w: 4.6 }], ['whale', { h: 1.4, len: 28, g: -0.2, pre: 5 }], ['gap', { h: 2.1, ang: 35, down: 27, pre: 13, g: -0.13 }], ['c', -75, 15, LANE], ['table', { h: 1.9, ang: 34, down: 26, pre: 12, g: -0.12 }], ['s', 8]]],
     ],
     seq: [
-      ['s', 24, { g: -0.05 }], ['stairs', { len: 22, g: -0.16, pre: 2 }], ['c', 85, 14, { berm: 0.75 }], ['s', 8, { g: -0.12 }], ['table', { h: 1.4, ang: 32, down: 24, wood: 5, pre: 9 }], ['c', -88, 13, { berm: 0.75 }], ['stairs', { len: 32, g: -0.2, pre: 5 }], ['drop', { h: 1.7, up: 9, deck: 4, pre: 9, g: -0.12 }], ['c', -90, 14, { berm: 0.75 }], ['s', 10], ['c', 86, 13, { berm: 0.75 }],
-      ['gap', { h: 1.9, ang: 35, down: 26, wood: 6, pre: 15, g: -0.13 }], ['s', 6], ['c', 95, 13, { berm: 0.75 }], ['stairs', { len: 26, g: -0.19, pre: 4 }], ['c', -100, 13, { berm: 0.75 }], ['roll', { n: 2 }], ['table', { h: 1.8, ang: 34, down: 25, wood: 6, pre: 8 }], ['c', -75, 14, { berm: 0.75 }], ['stairs', { len: 38, g: -0.2, pre: 5 }], ['c', 80, 14, { berm: 0.75 }],
-      ['drop', { h: 2, up: 10, deck: 4, pre: 12, g: -0.13 }], ['c', 70, 15, { berm: 0.75 }], ['s', 8], ['c', -72, 14, { berm: 0.75 }], ['stairs', { len: 30, g: -0.2, pre: 5 }], ['gap', { h: 2.4, ang: 36, down: 28, wood: 7, pre: 20, g: -0.13, big: 1 }], ['s', 18, { g: -0.07, w: 6 }], ['table', { h: 1.7, ang: 34, down: 25, w: 7, wood: 6, g: -0.09 }], ['s', 34, { g: -0.015, w: 8 }], ['s', 20, { g: 0 }],
+      ['s', 24, { g: -0.05 }], ['slope', { len: 22, g: -0.16, pre: 2 }], ['c', 85, 14, { berm: 0.75 }], ['s', 8, { g: -0.12 }], ['table', { h: 1.4, ang: 32, down: 24, pre: 9 }], ['c', -88, 13, { berm: 0.75 }], ['whale', { h: 1.5, len: 32, g: -0.2, pre: 5 }], ['drop', { wood: 0, h: 1.7, up: 9, deck: 4, pre: 9, g: -0.12 }], ['c', -90, 14, { berm: 0.75 }], ['s', 10], ['c', 86, 13, { berm: 0.75 }],
+      ['gap', { h: 1.9, ang: 35, down: 26, pre: 15, g: -0.13 }], ['s', 6], ['c', 95, 13, { berm: 0.75 }], ['slope', { len: 26, g: -0.19, pre: 4 }], ['c', -100, 13, { berm: 0.75 }], ['roll', { n: 2 }], ['table', { h: 1.8, ang: 34, down: 25, pre: 8 }], ['c', -75, 14, { berm: 0.75 }], ['whale', { h: 1.6, len: 38, g: -0.2, pre: 5 }], ['c', 80, 14, { berm: 0.75 }],
+      ['drop', { wood: 0, h: 2, up: 10, deck: 4, pre: 12, g: -0.13 }], ['c', 70, 15, { berm: 0.75 }], ['s', 8], ['c', -72, 14, { berm: 0.75 }], ['whale', { h: 1.5, len: 30, g: -0.2, pre: 5 }], ['gap', { h: 2.4, ang: 36, down: 28, pre: 20, g: -0.13, big: 1 }], ['s', 18, { g: -0.07, w: 6 }], ['table', { h: 1.7, ang: 34, down: 25, w: 7, g: -0.09 }], ['s', 34, { g: -0.015, w: 8 }], ['s', 20, { g: 0 }],
     ],
   },
   // ---- high up in the snow
   dh_nepal: {
-    ground: 'snow', crag: 0.9, layer: 2.6, width: 4.8, rough: 8, grade: -0.125, above: 260, below: 10,
+    bank: 9, ground: 'snow', crag: 0.9, layer: 2.6, width: 4.8, rough: 8, grade: -0.125, above: 260, below: 10,
     gorge: { no: 0, deep: 24, long: 75 }, macro: mountains({ tile: 'alp', k: 2.1, lift: 90, near: 70, wide: 900, open: 300, ox: 2300, oz: 1500 }),
     more: [
       [2, [...row(2, 1.6), ['whale', { h: 1.7, len: 32 }]]],
@@ -123,7 +123,7 @@ export const TRAILS = {
   },
   // ---- from a ridge above the fjord down to a fishing village, over the water on a long pier
   dh_fjord: {
-    ground: 'fjord', crag: 0.95, layer: 2.1, width: 4.8, rough: 6, grade: -0.115, above: 170, below: 3, sea: -3.2, seaIn: 260,
+    bank: 8, ground: 'fjord', crag: 0.95, layer: 2.1, width: 4.8, rough: 6, grade: -0.115, above: 170, below: 3, sea: -3.2, seaIn: 260,
     gorge: { no: 0, deep: 9, long: 96 }, macro: mountains({ tile: 'alp', k: 1.05, lift: 70, near: 70, wide: 620, open: 0, ox: 1700, oz: 2900, down: 16, shore: [14, 46, 7] }),
     more: [
       [2, [['whale', { h: 1.7, len: 32 }], ...row(2, 1.6)]],
@@ -138,7 +138,7 @@ export const TRAILS = {
   },
   // ---- red earth, ferns and palms, over a river on ropes, down to the beach
   dh_kauai: {
-    ground: 'jungle', width: 4.8, rough: 6, grade: -0.105, above: 140, below: 3, sea: -3.2,
+    bank: 13, ground: 'jungle', width: 4.8, rough: 6, grade: -0.105, above: 140, below: 3, sea: -3.2,
     gorge: { no: 0, deep: 19, long: 92 }, macro: mountains({ tile: 'alp', k: 1.0, lift: 60, near: 80, wide: 640, open: 0, ox: 3300, oz: 1500, down: 16, shore: [10, 40, 6] }),
     more: [
       [2, [['table', { h: 1.5, ang: 33, down: 25, pre: 9 }], ['whale', { h: 1.7, len: 32 }]]],
@@ -153,16 +153,16 @@ export const TRAILS = {
   },
   // ---- through the lanes of a town of clay, from roof to roof, out to the palms by the river
   dh_maroc: {
-    ground: 'clay', width: 4.6, shoulder: 1.9, rough: 3, grade: -0.12, above: 60, below: 5, crag: 0.6, layer: 1.8,
+    dunes: 1, ground: 'clay', width: 4.6, shoulder: 3, rough: 3, grade: -0.12, above: 60, below: 5, crag: 0.6, layer: 1.8,
     gorge: { no: 0, deep: 5, long: 130 }, macro: mountains({ tile: 'alp', k: 0.62, lift: 22, near: 130, wide: 900, open: 420, ox: 2600, oz: 500 }),
     more: [
       [2, [['drop', { h: 1.7, up: 9, deck: 4, pre: 10, g: -0.12 }], ['table', { h: 1.6, ang: 33, down: 25, wood: 6, pre: 9 }]]],
-      [25, [['c', -80, 15, LANE], ['stairs', { len: 28, g: -0.19, pre: 5 }], ...row(2, 1.8, { wood: 6, g: -0.125 }, 'gap'), ['c', 85, 15, LANE], ...row(2, 1.7, { wood: 6, g: -0.12 }), ['c', -90, 14, LANE], ['stairs', { len: 34, g: -0.2, pre: 5 }], ...drops(2, 1.9), ['c', 85, 15, LANE], ...shot(24, { h: 3, wood: 8, w: 5.6, g: -0.14 }), ['c', -70, 15, { ...LANE, w: 4.6 }], ['stairs', { len: 26, g: -0.19, pre: 4 }], ['table', { h: 1.9, ang: 34, down: 26, wood: 6, pre: 12, g: -0.12 }], ['c', 70, 16, LANE], ['roll', { n: 2 }], ['s', 8]]],
+      [25, [['c', -80, 15, LANE], ['whale', { h: 1.4, len: 28, g: -0.19, pre: 5 }], ...row(2, 1.8, { g: -0.125 }, 'gap'), ['c', 85, 15, LANE], ...row(2, 1.7, { g: -0.12 }), ['c', -90, 14, LANE], ['whale', { h: 1.6, len: 34, g: -0.2, pre: 5 }], ...drops(2, 1.9, { wood: 0 }), ['c', 85, 15, LANE], ...shot(24, { h: 3, w: 5.6, g: -0.14 }), ['c', -70, 15, { ...LANE, w: 4.6 }], ['slope', { len: 26, g: -0.19, pre: 4 }], ['table', { h: 1.9, ang: 34, down: 26, pre: 12, g: -0.12 }], ['c', 70, 16, LANE], ['roll', { n: 2 }], ['s', 8]]],
     ],
     seq: [
-      ['s', 26, { g: -0.05 }], ['table', { h: 1.4, ang: 32, down: 24, pre: 9, g: -0.12 }], ['c', -75, 16, { berm: 0.8 }], ['stairs', { len: 26, g: -0.18, pre: 4 }], ['c', 90, 14, { berm: 0.75 }], ['drop', { h: 1.8, up: 9, deck: 4, pre: 10, g: -0.12 }], ['c', 85, 14, { berm: 0.75 }], ['s', 8],
-      ['c', -95, 13, { berm: 0.75 }], ['gap', { h: 1.9, ang: 35, down: 26, wood: 6, pre: 14, g: -0.13 }], ['s', 6], ['c', -80, 14, { berm: 0.75 }], ['stairs', { len: 34, g: -0.2, pre: 5 }], ['roll', { n: 2 }], ['c', 95, 13, { berm: 0.75 }], ['table', { h: 1.9, ang: 34, down: 25, wood: 6, pre: 12 }],
-      ['table', { h: 1.9, ang: 34, down: 26, wood: 6, pre: 9, v: 15.9 }], ['c', 80, 14, { berm: 0.75 }], ['s', 8], ['c', -90, 14, { berm: 0.75 }], ['stairs', { len: 28, g: -0.19, pre: 4 }], ['drop', { h: 2.1, up: 10, deck: 4, pre: 12, g: -0.13 }], ['c', -70, 15, { berm: 0.75 }], ['s', 6], ['c', 85, 15, { berm: 0.8 }],
+      ['s', 26, { g: -0.05 }], ['table', { h: 1.4, ang: 32, down: 24, pre: 9, g: -0.12 }], ['c', -75, 16, { berm: 0.8 }], ['slope', { len: 26, g: -0.18, pre: 4 }], ['c', 90, 14, { berm: 0.75 }], ['drop', { h: 1.8, up: 9, deck: 4, pre: 10, g: -0.12 }], ['c', 85, 14, { berm: 0.75 }], ['s', 8],
+      ['c', -95, 13, { berm: 0.75 }], ['gap', { h: 1.9, ang: 35, down: 26, wood: 6, pre: 14, g: -0.13 }], ['s', 6], ['c', -80, 14, { berm: 0.75 }], ['whale', { h: 1.6, len: 34, g: -0.2, pre: 5 }], ['roll', { n: 2 }], ['c', 95, 13, { berm: 0.75 }], ['table', { h: 1.9, ang: 34, down: 25, wood: 6, pre: 12 }],
+      ['table', { h: 1.9, ang: 34, down: 26, wood: 6, pre: 9, v: 15.9 }], ['c', 80, 14, { berm: 0.75 }], ['s', 8], ['c', -90, 14, { berm: 0.75 }], ['whale', { h: 1.4, len: 28, g: -0.19, pre: 4 }], ['drop', { h: 2.1, up: 10, deck: 4, pre: 12, g: -0.13 }], ['c', -70, 15, { berm: 0.75 }], ['s', 6], ['c', 85, 15, { berm: 0.8 }],
       ['gap', { h: 2.4, ang: 36, down: 28, pre: 21, g: -0.13, big: 1 }], ['c', -45, 20], ['bridge', { len: 26, deep: 3, w: 3.4, pre: 8, post: 8, arch: 0.6, g: -0.04 }], ['s', 10, { g: -0.04, w: 6 }], ['table', { h: 1.7, ang: 34, down: 25, w: 7, g: -0.06 }], ['s', 30, { g: -0.015, w: 8 }], ['s', 22, { g: 0 }],
     ],
   },

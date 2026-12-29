@@ -21,7 +21,7 @@ export async function unfold(s, n) {
   return D;
 }
 /** gives back what the stored rides take up: the player's own save goes first */
-const keyOf = (map) => KEY + map + (/^dh_/.test(map) ? '.2' : ''); // the downhill tracks were made longer: an older ride would leave the track
+const keyOf = (map) => KEY + map + (/^dh_(chile|maroc)$/.test(map) ? '.3' : /^dh_/.test(map) ? '.2' : ''); // the downhill tracks were made longer, two of them were rebuilt after that: an older ride would leave the track
 export function dropRides() { try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k); } catch {} }
 
 // ---- how he looks: pale light, strongest at the rim, and nothing of what lies behind the outer skin

@@ -155,7 +155,7 @@ let flash = 0, grindIn = 0;
 const chgEl = $('chg'), chgBar = $('chgBar');
 const flashEl = $('flash');
 const surfaceAt = (x, z) => {
-  if (P.TRAIL) { const T = P.TRAIL; if (!T.find(x, z)) return 'dirt'; const f = T.feat(T.q.s); return f?.wood && T.q.s - f.s0 > f.wood[0] && T.q.s - f.s0 < f.wood[1] ? 'wood' : T.def.ground === 'barrio' && Math.abs(T.q.l) < T.at(T.w, T.q.s) + T.sh ? 'concrete' : 'dirt'; }
+  if (P.TRAIL) { const T = P.TRAIL; if (!T.find(x, z)) return 'dirt'; const f = T.feat(T.q.s); return f?.wood && T.q.s - f.s0 > f.wood[0] && T.q.s - f.s0 < f.wood[1] ? 'wood' : 'dirt'; }
   for (const o of P.OBS) {
     if (o.mat !== 'wood') continue;
     if (x < o.bb.x0 || x > o.bb.x1 || z < o.bb.z0 || z > o.bb.z1) continue;
