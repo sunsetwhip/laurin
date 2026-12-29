@@ -30,6 +30,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://laurinseiler0-alt.github.io/laurin/">
 <meta property="og:locale" content="de_CH">
+<meta property="og:site_name" content="Sunset Whip">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://laurinseiler0-alt.github.io/laurin/">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Sunset Whip", "url": "https://laurinseiler0-alt.github.io/laurin/", "image": "https://laurinseiler0-alt.github.io/laurin/icons/preview.png", "description": "Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation.", "inLanguage": "de", "genre": "Sport", "gamePlatform": "Webbrowser", "applicationCategory": "Game", "operatingSystem": "Webbrowser", "playMode": ["SinglePlayer", "MultiPlayer"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CHF"}}</script>
@@ -40,6 +41,44 @@
   "three/addons/": "./vendor/examples/jsm/"
 } }
 </script>
+<script>
+// The game needs 3D graphics. With them the page is the game, without them it shows what the game is (#info).
+(function () {
+  var g = null, x; try { g = document.createElement('canvas').getContext('webgl2'); } catch (e) {}
+  if (!g) return; document.documentElement.setAttribute('data-play', ''); if ((x = g.getExtension('WEBGL_lose_context'))) x.loseContext();
+  x = document.createElement('link'); x.rel = 'modulepreload'; x.href = './js/main.js'; document.head.appendChild(x);
+})();
+</script>
+<style>
+html[data-play] #info{display:none}
+html:not([data-play]),html:not([data-play]) body{height:auto;min-height:100%;overflow:visible;touch-action:auto;user-select:text;-webkit-user-select:text}
+html:not([data-play]) body>*:not(#info){display:none!important}
+#info{font:400 17px/1.55 'Barlow',system-ui,sans-serif;color:#f4e9e6;background:#1b0f1a;padding-bottom:48px}
+#info .hero{position:relative;overflow:hidden;min-height:min(92vh,680px);display:flex;align-items:flex-end;background:linear-gradient(180deg,#4b617e 0,#66799a 42%,#c3a09a 74%,#ffcf9a 100%)}
+#info .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:78% 40%}
+#info .hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(27,15,26,.72),rgba(27,15,26,0) 64%),linear-gradient(0deg,#1b0f1a 0,rgba(27,15,26,.5) 22%,rgba(27,15,26,0) 60%)}
+#info .in{position:relative;z-index:1;width:100%;max-width:1160px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left)) 34px}
+#info h1{font:italic 900 clamp(64px,12vw,150px)/.84 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:-.02em;text-transform:uppercase;color:#fff;text-shadow:0 6px 34px rgba(18,8,20,.45)}
+#info h1 i{display:block;width:max-content;padding-right:.1em;background:linear-gradient(180deg,#fff3c4,#ffb347 55%,#ff5f2e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+#info .lead{margin-top:18px;max-width:30em;font-size:clamp(18px,1.7vw,21px);line-height:1.45;color:#fff;text-shadow:0 1px 12px rgba(18,8,20,.6)}
+#info .stop{margin-top:20px;max-width:38em;padding:14px 16px;border-radius:12px;background:rgba(20,10,22,.78);font-size:16px;line-height:1.5}
+#info .stop b{color:#ffb347}#info .stop a{color:#fff;font-weight:600;white-space:nowrap}
+#info section{max-width:1160px;margin:54px auto 0;padding:0 20px}
+#info h2{font:italic 800 clamp(34px,4.6vw,50px)/1 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;color:#fff}
+#info section>p{margin-top:10px;max-width:38em}
+#info ul{list-style:none}
+#info .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:28px 20px;margin-top:24px}
+#info .maps img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#2c1a2b}
+#info h3{margin-top:10px;font:800 25px/1.1 'Barlow Condensed','Arial Narrow',sans-serif;color:#fff}
+#info .at{font-weight:600;font-size:15px;color:#ffb347}
+#info .maps p{margin-top:3px;font-size:15px;line-height:1.45;color:#d9c9ca}
+#info .tricks{display:flex;flex-wrap:wrap;gap:2px 26px;margin-top:20px;font:italic 800 clamp(28px,3.8vw,42px)/1.12 'Barlow Condensed','Arial Narrow',sans-serif;color:#ffd9a8}
+#info table{margin-top:20px;border-collapse:collapse;font-size:16px}
+#info td{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.13);vertical-align:top}#info td:first-child{padding-right:28px;font-weight:700;color:#fff}
+#info .cr{margin-top:60px;font-size:13px;line-height:1.5;color:#a8969b}#info .cr p{max-width:70em}
+@media (max-width:640px){#info .maps{grid-template-columns:1fr;gap:18px}#info .maps li{display:grid;grid-template-columns:42% 1fr;gap:0 14px;align-items:start}#info h3{margin-top:-3px;font-size:22px}#info .maps p{font-size:14px;line-height:1.4}#info section{margin-top:44px}}
+@media (max-width:640px) and (orientation:portrait){#info .hero{display:block;min-height:0;padding-top:70vw;background:#1b0f1a}#info .hero img{height:96vw;object-position:84% 50%;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}#info .hero::after{display:none}#info .in{padding-bottom:0}#info h1{font-size:21vw}}
+</style>
 <style id="css">
 :root{
   --sun:#ff7a2f; --sun2:#ffb347; --pink:#ff3d7f; --teal:#2ee6c5; --ink:#140b14; --glass:rgba(20,10,22,.55); --line:rgba(255,255,255,.14);
@@ -341,7 +380,49 @@ body.touch #replay .keysonly{display:none}
 </style>
 </head>
 <body>
-<noscript><p style="position:fixed;z-index:999;inset:auto 0 0 0;margin:0;padding:18px;background:#1b0f1a;color:#fff;font:600 16px/1.4 sans-serif">Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation. Das Spiel braucht JavaScript.</p></noscript>
+<main id="info">
+<div class="hero"><img src="./img/title_s.webp" srcset="./img/title_s.webp 1280w, ./img/title.webp 1920w" sizes="100vw" loading="lazy" alt="Fahrer mit Scooter im Sprung vor dem Abendhimmel">
+<div class="in"><h1>Sunset <i>Whip</i></h1>
+<p class="lead">Freestyle mit Scooter und Bike, direkt im Browser. Kostenlos und ohne Installation, am Computer und auf dem Handy.</p>
+<div class="stop" data-nosnippet><b>Das Spiel startet hier nicht.</b> Es braucht 3D-Grafik (WebGL 2), und die zeigt dein Browser gerade nicht an. Öffne die Seite in der neuesten Version von Chrome, Edge, Firefox oder Safari. Am Computer muss in den Browser-Einstellungen die Hardwarebeschleunigung eingeschaltet sein. <a href="./">Nochmal versuchen</a></div></div></div>
+<section><h2>16 Skateparks</h2><p>Du suchst dir auf der Weltkarte einen Park aus und fährst frei herum. Einen festen Weg gibt es nicht.</p><ul class="maps">
+<li><img src="./img/map_park.webp" width="576" height="324" loading="lazy" alt="Hafen in Buenos Aires"><div><h3>Hafen</h3><div class="at">Buenos Aires, Argentinien</div><p>Skatepark am Kai: Riesenschanzen, Bowl mit Pocket, Plateau mit Treppe und Banks, Rollers, Miniramp</p></div></li>
+<li><img src="./img/map_kuppel.webp" width="576" height="324" loading="lazy" alt="Glaskuppel in Singapur"><div><h3>Glaskuppel</h3><div class="at">Singapur</div><p>Unter einer Glaskuppel voller Pflanzen: Riesenschanze, Pool, Snake Run, Planter, Deck mit gelbem Handrail</p></div></li>
+<li><img src="./img/map_wald.webp" width="576" height="324" loading="lazy" alt="Waldpark in Vancouver"><div><h3>Waldpark</h3><div class="at">Vancouver, Kanada</div><p>Holzpark mitten im Wald: Riesenschanze, Quarters mit Decks rundum, Extensions, Spine-Insel, Hips</p></div></li>
+<li><img src="./img/map_bowls.webp" width="576" height="324" loading="lazy" alt="Venice Beach in Los Angeles"><div><h3>Venice Beach</h3><div class="at">Los Angeles, USA</div><p>Bowl-Landschaft im Sand mit Becken, Hips, Snake Run und drei Riesenschanzen</p></div></li>
+<li><img src="./img/map_mauer.webp" width="576" height="324" loading="lazy" alt="Grosse Mauer in Peking"><div><h3>Grosse Mauer</h3><div class="at">Peking, China</div><p>Oben auf der Mauer: vom Wachturm hinunter, über die lange Treppe und die Riesenschanzen, mit Bergen auf beiden Seiten</p></div></li>
+<li><img src="./img/map_eis.webp" width="576" height="324" loading="lazy" alt="Polarlicht in Ilulissat"><div><h3>Polarlicht</h3><div class="at">Ilulissat, Grönland</div><p>Ein Park aus Eis unter dem Polarlicht: Superpipe, Eisloch, Iglu und Riesenschanzen vor den Eisbergen</p></div></li>
+<li><img src="./img/map_rom.webp" width="576" height="324" loading="lazy" alt="Kolosseum in Rom"><div><h3>Kolosseum</h3><div class="at">Rom, Italien</div><p>Skaten in der Arena: rundherum eine Wand zum Hochfahren, Löwengrube, Riesenschanzen und volle Ränge</p></div></li>
+<li><img src="./img/map_halle.webp" width="576" height="324" loading="lazy" alt="Die Halle in Kopenhagen"><div><h3>Die Halle</h3><div class="at">Kopenhagen, Dänemark</div><p>Indoor-Holzpark: Riesenschanze, Quarters rundum mit Deck, Spine, Funbox, Podest</p></div></li>
+<li><img src="./img/map_big.webp" width="576" height="324" loading="lazy" alt="Hangar 7 in Johannesburg"><div><h3>Hangar 7</h3><div class="at">Johannesburg, Südafrika</div><p>Riesige Halle mit Mega Ramp, Vert und zwei Riesenschanzen</p></div></li>
+<li><img src="./img/map_mega.webp" width="576" height="324" loading="lazy" alt="Mega Line in Sydney"><div><h3>Mega Line</h3><div class="at">Sydney, Australien</div><p>Fünf Sprünge vom Turm: Riesenschanzen, Rails, ein Satz über Container und eine Riesen-Quarter am Schluss</p></div></li>
+<li><img src="./img/map_city.webp" width="576" height="324" loading="lazy" alt="Downtown in New York"><div><h3>Downtown</h3><div class="at">New York, USA</div><p>Mitten zwischen Hochhäusern: Riesenschanzen auf der Strasse, Gerichtstreppe, Loading Dock, Plaza, Kanal</p></div></li>
+<li><img src="./img/map_paris.webp" width="576" height="324" loading="lazy" alt="Eiffelblick in Paris"><div><h3>Eiffelblick</h3><div class="at">Paris, Frankreich</div><p>Contest-Park auf dem Platz vor dem Eiffelturm: Riesenschanzen, breite Treppe, Brunnenbecken als Bowl, Miniramp</p></div></li>
+<li><img src="./img/map_gizeh.webp" width="576" height="324" loading="lazy" alt="Pyramidenpark in Gizeh"><div><h3>Pyramidenpark</h3><div class="at">Gizeh, Ägypten</div><p>Sandstein-Park in der Wüste: Riesenschanzen, eine Pyramide zum Drüberfahren, Rinne in die Grabkammer, Tempeltreppe</p></div></li>
+<li><img src="./img/map_tokio.webp" width="576" height="324" loading="lazy" alt="Neon Dach in Tokio"><div><h3>Neon Dach</h3><div class="at">Tokio, Japan</div><p>Nachts auf dem Hochhausdach: Riesenschanzen, Quarters rundum, Heliport, Spine, Rails unter Neonlicht</p></div></li>
+<li><img src="./img/map_santorin.webp" width="576" height="324" loading="lazy" alt="Weisse Stufen in Santorini"><div><h3>Weisse Stufen</h3><div class="at">Santorini, Griechenland</div><p>Weisse Terrassen hoch über dem Meer: Riesenschanzen, blauer Pool, Kuppeln zum Drüberfahren, Treppen</p></div></li>
+<li><img src="./img/map_tutorial.webp" width="576" height="324" loading="lazy" alt="Übungspark in Zürich"><div><h3>Übungspark</h3><div class="at">Zürich, Schweiz</div><p>Tutorial im Grünen: 12 Stationen, jeder Trick einmal</p></div></li>
+</ul></section>
+<section><h2>13 Bike-Strecken</h2><p>Mit dem Downhill-Bike vom Berg bis ins Tal, dazu ein Bikepark und eine Bike-Schule.</p><ul class="maps">
+<li><img src="./img/map_dh_wald.webp" width="576" height="324" loading="lazy" alt="Wurzelpfad in Fort William"><div><h3>Wurzelpfad</h3><div class="at">Fort William, Schottland</div><p>Downhill durch den Wald: Anlieger, Wurzeln, Holzbrücken, Drops</p></div></li>
+<li><img src="./img/map_dh_kueste.webp" width="576" height="324" loading="lazy" alt="Küstenflow in Madeira"><div><h3>Küstenflow</h3><div class="at">Madeira, Portugal</div><p>Downhill mit viel Flow von den Klippen bis an den Strand</p></div></li>
+<li><img src="./img/map_dh_alp.webp" width="576" height="324" loading="lazy" alt="Gipfelflug in Zermatt"><div><h3>Gipfelflug</h3><div class="at">Zermatt, Schweiz</div><p>Downhill vom Gipfelgrat: Steinfelder, lange Tables, 24 Meter Gap</p></div></li>
+<li><img src="./img/map_dh_canyon.webp" width="576" height="324" loading="lazy" alt="Red Canyon in Utah"><div><h3>Red Canyon</h3><div class="at">Utah, USA</div><p>Downhill zwischen roten Felswänden: grosse Drops und der 25 Meter Gap</p></div></li>
+<li><img src="./img/map_dh_island.webp" width="576" height="324" loading="lazy" alt="Feuerberg in Landmannalaugar"><div><h3>Feuerberg</h3><div class="at">Landmannalaugar, Island</div><p>Downhill durch Lava und Moos: bunte Berge, Dampf aus dem Boden, lange Tables</p></div></li>
+<li><img src="./img/map_dh_fuji.webp" width="576" height="324" loading="lazy" alt="Kirschblüte in Fuji"><div><h3>Kirschblüte</h3><div class="at">Fuji, Japan</div><p>Downhill unter blühenden Kirschbäumen und durch rote Tore, vor dir der Fuji</p></div></li>
+<li><img src="./img/map_dh_chile.webp" width="576" height="324" loading="lazy" alt="Bunte Gassen in Valparaíso"><div><h3>Bunte Gassen</h3><div class="at">Valparaíso, Chile</div><p>Downhill mitten durch die Stadt: Treppen, enge Gassen, Holzrampen bis hinunter zum Hafen</p></div></li>
+<li><img src="./img/map_dh_nepal.webp" width="576" height="324" loading="lazy" alt="Dach der Welt in Annapurna"><div><h3>Dach der Welt</h3><div class="at">Annapurna, Nepal</div><p>Downhill im Schnee: lange Hängebrücke, Gebetsfahnen, grosse Drops vor Achttausendern</p></div></li>
+<li><img src="./img/map_dh_fjord.webp" width="576" height="324" loading="lazy" alt="Fjordlinie in Lofoten"><div><h3>Fjordlinie</h3><div class="at">Lofoten, Norwegen</div><p>Downhill über dem Fjord: Felsen, grosse Drops und ein langer Steg übers Wasser ins Fischerdorf</p></div></li>
+<li><img src="./img/map_dh_kauai.webp" width="576" height="324" loading="lazy" alt="Dschungelritt in Kauai"><div><h3>Dschungelritt</h3><div class="at">Kauai, Hawaii</div><p>Downhill durch den Dschungel: Farne, Wasserfall, Hängebrücke, und am Schluss der Strand</p></div></li>
+<li><img src="./img/map_dh_maroc.webp" width="576" height="324" loading="lazy" alt="Lehmstadt in Aït-Ben-Haddou"><div><h3>Lehmstadt</h3><div class="at">Aït-Ben-Haddou, Marokko</div><p>Downhill durch enge Gassen aus Lehm: Treppen, Holzrampen und am Fluss durch die Palmen</p></div></li>
+<li><img src="./img/map_bikepark.webp" width="576" height="324" loading="lazy" alt="Bikepark in Whistler"><div><h3>Bikepark</h3><div class="at">Whistler, Kanada</div><p>Dirt Jumps, Slopestyle mit Holzrampen, Pumptrack, Hips und Gaps bis 20 Meter</p></div></li>
+<li><img src="./img/map_biketut.webp" width="576" height="324" loading="lazy" alt="Bike-Schule in Rotorua"><div><h3>Bike-Schule</h3><div class="at">Rotorua, Neuseeland</div><p>Tutorial fürs Bike: treten, springen, alle Tricks</p></div></li>
+</ul></section>
+<section><h2>Tricks</h2><p>Du drehst selbst: Ein Trick läuft so lange, wie du die Taste hältst. Lässt du im richtigen Moment los, gibt es volle Punkte.</p><ul class="tricks"><li>Tailwhip</li><li>Heelwhip</li><li>Barspin</li><li>Superman</li><li>No Hander</li><li>Backflip</li><li>Frontflip</li><li>Cork</li><li>180</li><li>360</li><li>Manual</li><li>Feeble</li><li>Smith</li><li>Icepick</li></ul></section>
+<section><h2>Mit Freunden</h2><p>Du gibst deinen Code weiter, und deine Freunde fahren im selben Park mit. Ihr könnt 1 gegen 1 um Punkte fahren oder ein Trick-Duell machen: Einer macht vor, der andere macht nach. Du kannst auch einen eigenen Park bauen und ihn teilen.</p></section>
+<section><h2>Steuerung</h2><table><tr><td>W A S D oder Pfeile</td><td>fahren und lenken</td></tr><tr><td>Leertaste</td><td>springen, länger halten heisst höher</td></tr><tr><td>Q, E, T, F, X</td><td>Tailwhip, Barspin, Heelwhip, Superman, No Hander</td></tr><tr><td>A oder D in der Luft</td><td>180, 360 und mehr</td></tr><tr><td>S oder W in der Luft</td><td>Backflip, Frontflip</td></tr><tr><td>Shift</td><td>Manual</td></tr><tr><td>R</td><td>zurück an den Anfang</td></tr><tr><td>M</td><td>Weltkarte</td></tr></table><p>Auf dem Handy fährst du mit dem Stick links und machst die Tricks mit den Knöpfen rechts.</p></section>
+<section class="cr"><p>Bäume, Büsche und Gras: Modelle von LOLIPOP (@lolipop_1707, Sketchfab), Lizenz CC BY 4.0 (creativecommons.org/licenses/by/4.0), für das Spiel umgepackt und in der Farbe angepasst. Körper und Gesicht des Fahrers: MakeHuman (makehumancommunity.org), CC0, Data Collection AB, Joel Palmius, Jonas Hauquier, für das Spiel umgebaut. Fotooberflächen und Himmel: Poly Haven und ambientCG (CC0). 3D-Technik: three.js (MIT). Weltkarte: NASA Blue Marble und Natural Earth, beide gemeinfrei.</p></section>
+</main>
 <script>
 // VIEW: how large the picture is and where a finger is in it. A phone held upright gets the game lying on its side: many apps and locked phones never turn a page.
 (function () {
@@ -360,7 +441,7 @@ body.touch #replay .keysonly{display:none}
       s.position = on ? 'fixed' : ''; s.left = s.top = on ? '0' : ''; s.width = on ? h + 'px' : ''; s.height = on ? w + 'px' : ''; s.transformOrigin = on ? '0 0' : ''; s.transform = on ? 'translateX(' + w + 'px) rotate(90deg)' : '';
       V.on = on; V.w = on ? h : w; V.h = on ? w : h;
     } };
-  V.turn(); addEventListener('resize', V.turn);
+  if (root.hasAttribute('data-play')) { V.turn(); addEventListener('resize', V.turn); }
 })();
 </script>
 <canvas id="melt" width="1" height="1"></canvas>
@@ -483,7 +564,7 @@ body.touch #replay .keysonly{display:none}
   </div>
 </div>
 
-<script type="module" src="./js/main.js"></script>
+<script type="module">if (document.documentElement.hasAttribute('data-play')) import('./js/main.js');</script>
 <div id="atlas" class="hide">
   <div id="atWorld"><img id="atImg" alt="" draggable="false"></div>
   <div id="atPins"></div>
