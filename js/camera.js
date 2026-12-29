@@ -25,6 +25,7 @@ const BK = { dist: 1.2, h: 1.3, side: 1.1, fov: 3, look: 1.1 }; // the bike is l
 export class ChaseCam {
   constructor(P, camera, sun = null) {
     this.P = P; this.sun = sun; this.orb = new S1(); this.orbT = 0; this.slope = new S1(); this.wk = new S1(1); this.hopA = new S1(); this.hopB = new S1(); this.airRef = null; this.cam = camera; this.dir = new THREE.Vector3(0, 0, 1); this.first = true;
+    this.wide = 0; this.away = 1; // from the options: degrees on top of the angle, times the distance
     this.yaw = new S1(); this.dist = new S1(3); this.h = new S1(1.5); this.side = new S1(); this.y = new S1(); this.lift = new S1(); this.fov = new S1(66); this.roll = new S1();
     this.wRamp = new S1(); this.rampOff = new S3(); this.rampLk = new S3(); this.lead = new S3(); this.wallS = 1; this.rise = new S1(); this.phi = 0; this.turn = 0; this.wasWall = false; this.wOn = new S1(); this.swing = new THREE.Vector3(); this.rel = new THREE.Vector3(); this.wallB = new S1(0.4); this.body = new S3();
     this.shake = 0; this.t = 0; this.backT = 0; this.det = 0; this.tick = 0; this.ta = 0.32; this.sign = 1; this.own = Object.assign(new THREE.Vector3(), { px: 0, pz: 0 }); // own: how fast the camera itself moves
@@ -96,7 +97,7 @@ export class ChaseCam {
   update(dt, pl, rpos, mode) {
     dt = Math.min(dt, 0.05); this.t += dt;
     const P = this.P, M = MODES[mode] || MODES[0], a = pl.air, sp = pl.vel.length(), hs = Math.hypot(pl.vel.x, pl.vel.z), first = this.first; this.first = false;
-    const sr = pl.state !== 'crash' && mode !== 1 ? this.ramp(pl.pos) : null, mD = M.dist * (pl.bike ? BK.dist : 1);
+    const sr = pl.state !== 'crash' && mode !== 1 ? this.ramp(pl.pos) : null, mD = M.dist * (pl.bike ? BK.dist : 1) * this.away;
     // ---- bowl walls and quarter pipes: beside the rider and a little behind, on the open side. He stands square to the wall, so from straight in front of it only his head would show.
     // This only moves the aim of the chase camera, so on the way there and back it goes round him on an arc
     const vert = a && a.vert ? 1 : 0; let n = a ? a.n0 : pl.n; if (pl.state === 'ground' && !sr) for (const t of [0.1, 0.2, 0.32]) { P.normalAt(pl.pos.x + pl.vel.x * t, pl.pos.z + pl.vel.z * t, _n); if (_n.y < n.y - 0.02) n = _m.copy(_n); } // the wall that comes
@@ -127,14 +128,14 @@ export class ChaseCam {
     }
     this.dir.set(Math.sin(this.yaw.x), 0, Math.cos(this.yaw.x));
     // ---- framing: close behind the rider; in a big jump round to the side, so that the trick is seen and not just the back
-    const bk = pl.bike ? BK : null, mH = M.h * (bk ? bk.h : 1), mS = M.side * (bk ? bk.side : 1), mL = M.look * (bk ? bk.look : 1);
+    const bk = pl.bike ? BK : null, mH = M.h * (bk ? bk.h : 1) * (0.4 + 0.6 * this.away), mS = M.side * (bk ? bk.side : 1), mL = M.look * (bk ? bk.look : 1);
     const above = Math.max(0, pl.pos.y - P.heightAt(pl.pos.x, pl.pos.z)), ex = a && !a.vert ? clamp((above - 2) / 5, 0, 1) : 0;
     if (!a) { this.airRef = null; this.orbT = 0; } else if (a !== this.airRef && a.t > 0.04) { this.airRef = a; this.orbT = a.vert || pl.state === 'crash' ? 0 : this.round(pl, rpos, M.air, mD, mH); }
     if (a && a.tland < 0.3 && a.t > 0.25) this.orbT = 0; // on its way back before the wheels touch down
     if (first) { this.orb.set(0); this.slope.set(0); }
     const orb = this.orb.to(this.orbT, this.orbT ? 3.7 : 2.7, dt), ab = clamp(Math.abs(orb), 0, 1), sl = this.slope.to(a || hs < 1.5 || pl.state !== 'ground' ? this.slope.x * (a ? 1 : 0.9) : clamp(pl.vel.y / hs, -0.7, 0.6), 2.4, dt);
     const dT = wall ? wD : mD + Math.min(sp, 14) * 0.03 + ex * 1.1 + vert * 1.8 + ab * 0.45, hT = wall ? wh : mH + ex * 0.6 + vert * 1.2 - ab * 0.22;
-    if (first) { this.dist.set(dT); this.h.set(hT); this.side.set(mS); this.y.set(rpos.y); this.lift.set(0); this.wRamp.set(0); this.lead.set(_z); this.roll.set(0); this.fov.set(M.fov); }
+    if (first) { this.dist.set(dT); this.h.set(hT); this.side.set(mS); this.y.set(rpos.y); this.lift.set(0); this.wRamp.set(0); this.lead.set(_z); this.roll.set(0); this.fov.set(M.fov + this.wide); }
     const D = this.dist.to(dT, 2.6, dt), H = this.h.to(hT, wall ? 4.5 : 2.8, dt), Sd = this.side.to(wall ? 0 : mS, 3, dt) * (1 - ab * 0.8);
     if (orb) { const c = Math.cos(orb), q = Math.sin(orb), x = this.dir.x; this.dir.set(x * c + this.dir.z * q, 0, this.dir.z * c - x * q); }
     const fy = this.y.to(rpos.y, a ? 14 : 17, dt); // small bumps disappear, big moves are followed
@@ -175,7 +176,7 @@ export class ChaseCam {
     if (this.shake > 0) { const q = this.shake * this.shake * 0.12; c.y += Math.sin(this.t * 43) * q; this.shake = Math.max(0, this.shake - dt * 2); }
     this.cam.position.copy(c); this.own.px = c.x; this.own.pz = c.z; this.cam.lookAt(_a.copy(rpos).add(lk));
     this.cam.rotateZ(this.roll.to(pl.state === 'ground' ? clamp(pl.lean, -1, 1) * 0.022 : 0, 3, dt));
-    const f = this.fov.to(Math.min(M.fov + (bk ? bk.fov : 0) + (pl.bike ? Math.max(0, sp - 5) * 1.5 : clamp(sp - 2.5, 0, 7) * 1.9), M.fmax + 6), 2.4, dt);
+    const f = this.fov.to(Math.min(M.fov + (bk ? bk.fov : 0) + (pl.bike ? Math.max(0, sp - 5) * 1.5 : clamp(sp - 2.5, 0, 7) * 1.9), M.fmax + 6) + this.wide, 2.4, dt);
     if (Math.abs(this.cam.fov - f) > 0.01) { this.cam.fov = f; this.cam.updateProjectionMatrix(); }
   }
 }

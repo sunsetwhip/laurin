@@ -93,6 +93,10 @@ const rig = new Rig(); rig.layer = RIDER; watch(renderer); camera.layers.enable(
 const caster = new Caster(Q === 'low' ? 512 : Q === 'mid' ? 768 : Q === 'high' ? 1024 : 1536); scene.add(caster, caster.target); renderer.initRenderTarget(caster.shadow.map); // the rider's shadow
 const hud = new Hud();
 const audio = new Audio();
+// from the options, in percent and degrees
+const within = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d), vol = save.vol = Object.fromEntries(['all', 'ride', 'hits', 'music'].map((k) => [k, within(save.vol?.[k], 0, 100, 100)]));
+save.fovK = within(save.fovK, -10, 20, 0); save.camK = within(save.camK, 80, 180, 100);
+const applyVol = () => audio.levels(Object.fromEntries(Object.entries(vol).map(([k, v]) => [k, (v / 100) ** 2]))); applyVol(); // squared: half way sounds like half as loud
 const tricks = new Tricks(hud);
 
 let fx; // dust, clods, sparks
@@ -119,8 +123,13 @@ async function build() {
 }
 
 // A few real pictures behind the loading screen show what the device can do; the finest resolution it can draw in time is the one to start with.
+const SHARP = { fine: () => 0, std: () => gov.usual(), fast: () => gov.steps.length - 1 }, sharpKey = () => (save.auto !== false ? 'auto' : SHARP[save.sharp] ? save.sharp : Q === 'ultra' ? 'fine' : 'std');
+function setSharp() {
+  const k = sharpKey(); gov.on = k === 'auto'; if (gov.on) { gov.rest(); return; } const i = SHARP[k](), r = gov.steps[i].r;
+  if (IS_TOUCH && post.enabled && r > showRatio) { showRatio = r; renderer.setPixelRatio(showRatio); post.setPixelRatio(); } gov.set(i);
+}
 async function tune() {
-  if (!gov.on || !post.enabled) { if (Q === 'ultra') gov.set(0); lens.ok = post.enabled && !IS_TOUCH && QUALITY.indexOf(Q) > 1; return true; }
+  if (!gov.on || !post.enabled) { if (!gov.on) setSharp(); lens.ok = post.enabled && !IS_TOUCH && QUALITY.indexOf(Q) > 1; return true; }
   await step(97, 'Bildschärfe');
   camera.position.copy(rpos).addScaledVector(camDir, -3.4); camera.position.y += 1.7; camera.lookAt(_v.copy(rpos).addScaledVector(camDir, 5)); camera.updateMatrixWorld(); updateSun(0.016); W.crowd?.update(0.016, camera.position, rpos, true); rig.contact(SHARED.uBlob.value); aimCaster();
   const R = renderer.getPixelRatio(), t = timePicture(renderer, (r) => { post.setScale(r / R); post.render(0.016, 0, 0); }, (r) => innerWidth * innerHeight * r * r / 1e6, PX.std * 0.7, PX.std);
@@ -137,6 +146,7 @@ function softBack(dt, ms) {
   if (lens.k > 0) { const d = camera.position.distanceTo(_v.set(rpos.x, rpos.y + (shopOpen && shopCam ? shopCam[2] : 1), rpos.z)); post.setLens(d, d * 0.0042 * lens.k * lens.k * (3 - 2 * lens.k)); } else post.setLens(0);
   if (on && ms < 250) { if (ms > gov.goal() * 1.5) lens.slow++; if (++lens.n >= 90) { if (lens.slow > 22) lens.ok = false; lens.n = lens.slow = 0; } }
 }
+const optUpd = []; // what the options have to show anew when they open
 const showPixels = () => { if (post.enabled) $('pxNow').textContent = ` · Bild jetzt ${post.w} × ${post.h}`; };
 
 // ---------------------------------------------------------------- player + events
@@ -322,7 +332,7 @@ function readInput() {
 }
 
 // ---------------------------------------------------------------- camera
-const chase = new ChaseCam(P, camera, SUN_DIR), glide = new Glide();
+const chase = new ChaseCam(P, camera, SUN_DIR), glide = new Glide(); const applyView = () => { chase.wide = save.fovK; chase.away = save.camK / 100; }; applyView();
 const camDir = chase.dir, rpos = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion();
 const cutCam = () => { chase.snap(); glide.snap(); };
 const updateCamera = (dt) => chase.update(dt, pl, rpos, save.cam);
@@ -450,7 +460,7 @@ function lobby() {
 function buildMenu() {
   for (const b of document.querySelectorAll('#modes button')) b.onclick = () => setMode(b.dataset.m);
   modeUI(); { const n = (f) => P.MAPS.filter(f).length, l = $('modes').children; l[0].lastChild.textContent = `${n((m) => !m.bike && !m.make)} Parks`; l[1].lastChild.textContent = `${n((m) => m.bike && !m.make)} Strecken`; }
-  $('goMap').onclick = () => openAtlas(); $('soloTop').onclick = () => { if (party.together) party.leave(); }; $('setTop').onclick = () => { $('sets').classList.remove('hide'); $('menu').classList.add('hide'); }; $('setClose').onclick = () => { $('sets').classList.add('hide'); $('menu').classList.remove('hide'); fitHero(); };
+  $('goMap').onclick = () => openAtlas(); $('soloTop').onclick = () => { if (party.together) party.leave(); }; $('setTop').onclick = () => { audio.init(); for (const f of optUpd) f(); $('sets').classList.remove('hide'); $('menu').classList.add('hide'); }; $('setClose').onclick = () => { $('sets').classList.add('hide'); $('menu').classList.remove('hide'); fitHero(); };
   const skins = $('skins');
   SKINS.forEach((c, i) => {
     const b = document.createElement('button'); b.className = 'chip sk' + (i === save.skin ? ' on' : '');
@@ -477,13 +487,35 @@ function buildMenu() {
     qual.appendChild(b);
   }
   const tg = $('toggles');
-  const toggle = (label, get, set) => {
-    const b = document.createElement('button'); const upd = () => { b.className = 'chip' + (get() ? ' on' : ''); b.textContent = `${label}: ${get() ? 'an' : 'aus'}`; };
-    b.onclick = () => { set(!get()); persist(); upd(); }; upd(); tg.appendChild(b);
+  const group = (host, items, get, set) => { // one of several
+    const upd = () => { for (const b of host.children) b.classList.toggle('on', b.dataset.k === String(get())); }; optUpd.push(upd);
+    for (const [k, t] of items) { const b = document.createElement('button'); b.className = 'chip'; b.dataset.k = k; b.textContent = t; b.onclick = () => { set(k); persist(); upd(); }; host.appendChild(b); } upd();
   };
-  toggle('Musik', () => save.music, (v) => { save.music = v; audio.music = v; });
+  // a slider: drag it or use the arrow keys. VIEW turns the finger with the picture on a phone held upright
+  const slider = (host, label, lo, hi, st, get, set, txt, done) => {
+    const d = document.createElement('div'); d.className = 'sl'; d.innerHTML = '<span></span><div class="tk" role="slider" tabindex="0"><i></i><u></u></div><b></b>'; d.firstChild.textContent = label;
+    const tk = d.children[1]; tk.setAttribute('aria-label', label); tk.setAttribute('aria-valuemin', lo); tk.setAttribute('aria-valuemax', hi); let held = false;
+    const upd = () => { const v = get(); tk.style.setProperty('--p', `${((v - lo) / (hi - lo)) * 100}%`); tk.setAttribute('aria-valuenow', v); tk.setAttribute('aria-valuetext', d.lastChild.textContent = txt(v)); }; optUpd.push(upd);
+    const put = (v) => { set(Math.max(lo, Math.min(hi, Math.round(v / st) * st))); upd(); }, at = (e) => { const r = VIEW.box(tk); put(lo + ((VIEW.at(e)[0] - r.left) / r.width) * (hi - lo)); }, end = () => { if (!held) return; held = false; persist(); done?.(); };
+    tk.onpointerdown = (e) => { held = true; tk.setPointerCapture(e.pointerId); at(e); }; tk.onpointermove = (e) => { if (held) at(e); }; tk.onpointerup = tk.onpointercancel = end;
+    tk.onkeydown = (e) => { const k = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (k) { put(get() + k * st); persist(); done?.(); e.preventDefault(); } }; host.appendChild(d); upd();
+  };
+  group($('sharp'), [['auto', 'Automatisch'], ['fine', 'Fein'], ['std', 'Normal'], ['fast', 'Schnell']], sharpKey, (k) => { save.auto = k === 'auto'; if (k !== 'auto') save.sharp = k; setSharp(); });
+  group($('camPick'), [[0, 'Follow'], [1, 'Weit'], [2, 'Filmer']], () => save.cam, (k) => { save.cam = k; });
+  const pc = (v) => `${v} %`, view = $('viewS'), snd = $('soundS'), knock = () => audio.clack(0.7);
+  slider(view, 'Blickwinkel', -10, 20, 1, () => save.fovK, (v) => { save.fovK = v; applyView(); }, (v) => `${60 + v}°`);
+  slider(view, 'Abstand', 80, 180, 5, () => save.camK, (v) => { save.camK = v; applyView(); }, pc);
+  slider(snd, 'Gesamt', 0, 100, 5, () => vol.all, (v) => { vol.all = v; applyVol(); }, pc, knock);
+  slider(snd, 'Fahren', 0, 100, 5, () => vol.ride, (v) => { vol.ride = v; applyVol(); }, pc);
+  slider(snd, 'Landen', 0, 100, 5, () => vol.hits, (v) => { vol.hits = v; applyVol(); }, pc, knock);
+  slider(snd, 'Musik', 0, 100, 5, () => (save.music ? vol.music : 0), (v) => { if (v) vol.music = v; save.music = v > 0; applyVol(); audio.music = save.music; }, (v) => (v ? pc(v) : 'aus'));
+  $('optReset').onclick = () => { Object.assign(save, { fovK: 0, camK: 100, music: false }); for (const k in vol) vol[k] = 100; audio.music = false; applyVol(); applyView(); persist(); for (const f of optUpd) f(); };
+  const toggle = (label, get, set, host = tg) => {
+    const b = document.createElement('button'); const upd = () => { b.className = 'chip' + (get() ? ' on' : ''); b.textContent = `${label}: ${get() ? 'an' : 'aus'}`; };
+    b.onclick = () => { set(!get()); persist(); upd(); }; upd(); host.appendChild(b);
+  };
   { const b = document.createElement('button'); b.className = 'chip'; const nm = () => { b.textContent = `Tageszeit: ${save.tod === 'sunset' ? 'Sonnenuntergang' : 'Mittag'}`; }; nm(); b.onclick = () => goTo(P.MAP.id, save.tod === 'sunset' ? 'day' : 'sunset').then(nm); tg.appendChild(b); }
-  toggle('Flüssig-Automatik', () => save.auto !== false, (v) => { save.auto = v; gov.on = v; if (!v) gov.set(Q === 'ultra' ? 0 : gov.usual()); });
+  toggle('Bilder pro Sekunde anzeigen', () => !!save.fps, (v) => { save.fps = v; $('fps').classList.toggle('hide', !v); }, $('perfT')); $('fps').classList.toggle('hide', !save.fps);
   toggle('Geist (dein Rekord fährt mit)', () => save.ghost !== false, (v) => { save.ghost = v; });
   toggle('Trick- und Sprunghilfe', () => !!save.help, (v) => { save.help = v; pl.help(v); });
   toggle('Lenkhilfe auf Abfahrten', () => !!save.steer, (v) => { save.steer = v; pl.steerAssist = v; });
@@ -788,7 +820,7 @@ function resize() {
   renderer.setSize(w, h); s.left = `${Math.round((VIEW.w - w) / 2)}px`; s.top = `${Math.round((VIEW.h - h) / 2)}px`; s.right = s.bottom = 'auto';
   camera.aspect = w / h; camera.updateProjectionMatrix();
   post?.setSize(VIEW.w, VIEW.h);
-  if (gov) { if (!IS_TOUCH && Q !== 'low') { showRatio = Math.min(DPR, PX.top); if (showRatio !== renderer.getPixelRatio()) { renderer.setPixelRatio(showRatio); post.setPixelRatio(); } } gov.resize(steps(), PX.std); }
+  if (gov) { if (!IS_TOUCH && Q !== 'low') { showRatio = Math.min(DPR, PX.top); if (showRatio !== renderer.getPixelRatio()) { renderer.setPixelRatio(showRatio); post.setPixelRatio(); } } gov.resize(steps(), PX.std); if (!gov.on && ready) setSharp(); }
 }
 addEventListener('resize', () => { replay?.turned(); resize(); if (ready) { fitHero(); atlas.turned(); } });
 
@@ -896,8 +928,9 @@ function closeParty(go = false) { if (!partyOpen) return; partyOpen = false; ptU
 
 // ---------------------------------------------------------------- loop
 const beat = new Beat(); let acc = 0, last = performance.now(), T = 0, menuT = 0;
+let fpsN = 0, fpsT = 0; const fps = (now) => { fpsN++; if (now - fpsT < 500) return; $('fps').textContent = `${Math.round((fpsN * 1000) / (now - fpsT))} FPS`; fpsN = 0; fpsT = now; };
 function frame(now) {
-  requestAnimationFrame(frame); if (veiled) { last = now; gov.rest(); return; } if (atlas.on && !moving && atlas.el.style.opacity !== '0') { const ms = now - last; last = now; gov.rest(); party.tick(Math.min(ms, 200) / 1000, false, false); return; }
+  requestAnimationFrame(frame); if (save.fps) fps(now); if (veiled) { last = now; gov.rest(); return; } if (atlas.on && !moving && atlas.el.style.opacity !== '0') { const ms = now - last; last = now; gov.rest(); party.tick(Math.min(ms, 200) / 1000, false, false); return; }
   if (replay.on) { const ms = now - last; last = now; if (!replay.work) gov.tick(ms); party.tick(Math.min(ms, 200) / 1000, false, false); const d = replay.frame(beat.next(ms) / 1000); if (d >= 0) picture(d, true); return; }
   const ms = now - last; if (lens.k > 0) gov.rest(); else gov.tick(ms); // the blur of the menu says nothing about the game
   let dt = beat.next(ms) / 1000; last = now;

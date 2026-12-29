@@ -25,15 +25,15 @@
 <meta property="og:title" content="Sunset Whip: Scooter- und Bike-Spiel im Browser">
 <meta property="og:description" content="Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://laurinseiler0-alt.github.io/laurin/icons/preview.png">
+<meta property="og:image" content="https://sunsetwhip.github.io/laurin/icons/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:url" content="https://laurinseiler0-alt.github.io/laurin/">
+<meta property="og:url" content="https://sunsetwhip.github.io/laurin/">
 <meta property="og:locale" content="de_CH">
 <meta property="og:site_name" content="Sunset Whip">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://laurinseiler0-alt.github.io/laurin/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Sunset Whip", "url": "https://laurinseiler0-alt.github.io/laurin/", "image": "https://laurinseiler0-alt.github.io/laurin/icons/preview.png", "description": "Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation.", "inLanguage": "de", "genre": "Sport", "gamePlatform": "Webbrowser", "applicationCategory": "Game", "operatingSystem": "Webbrowser", "playMode": ["SinglePlayer", "MultiPlayer"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CHF"}}</script>
+<link rel="canonical" href="https://sunsetwhip.github.io/laurin/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Sunset Whip", "url": "https://sunsetwhip.github.io/laurin/", "image": "https://sunsetwhip.github.io/laurin/icons/preview.png", "description": "Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation.", "inLanguage": "de", "genre": "Sport", "gamePlatform": "Webbrowser", "applicationCategory": "Game", "operatingSystem": "Webbrowser", "playMode": ["SinglePlayer", "MultiPlayer"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CHF"}}</script>
 <meta name="google-site-verification" content="ciZ-s3BuScX0Nbaxd5E1psy95C1I3GlKT-7QDHeRiJE" />
 <script type="importmap">
 { "imports": {
@@ -147,6 +147,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .spot b{display:block;font:800 19px/1 var(--fc);text-transform:uppercase;letter-spacing:.02em}
 .spot span{font-size:12px;color:rgba(255,255,255,.65)}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.opt,.sl{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:center;font:600 14px var(--f)}.opt{margin-bottom:8px}.sl{grid-template-columns:86px 1fr 46px;min-height:36px}.sl b{text-align:right;font-variant-numeric:tabular-nums}
+.tk{position:relative;height:36px;cursor:pointer;touch-action:none;outline:none}.tk::before,.tk i{content:'';position:absolute;left:0;top:16px;height:4px;width:100%;border-radius:4px;background:rgba(255,255,255,.18)}.tk i{width:var(--p);background:var(--sun)}.tk u{position:absolute;left:var(--p);top:8px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}.tk:focus-visible u{box-shadow:0 0 0 4px rgba(255,179,71,.55)}
+#fps{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:4px;z-index:20;padding:3px 8px;border-radius:7px;background:rgba(18,8,20,.55);font:700 13px var(--f);font-variant-numeric:tabular-nums;pointer-events:none}
 .chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;border-radius:999px;padding:7px 13px;font:600 13px var(--f);cursor:pointer;display:flex;align-items:center;gap:7px}
 .chip.on{border-color:var(--sun);background:rgba(255,122,47,.25)}
 .chip .sw{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
@@ -466,6 +469,7 @@ body.touch #replay .keysonly{display:none}
 </script>
 <div id="turn"><div>Handy quer halten<span>Sunset Whip läuft im Querformat.</span></div></div>
 <div id="flash"></div>
+<div id="fps" class="hide"></div>
 
 <div id="hud">
   <div id="tl"><div id="scoreBox"><b id="score">0</b><span>Punkte · Best <i id="best">0</i> · <span class="coin" id="hudCoins">0</span> Münzen</span></div><div id="zone"></div><div id="ptWith"></div><div id="coinPop"><b></b><span></span></div></div>
@@ -514,7 +518,7 @@ body.touch #replay .keysonly{display:none}
     <div class="stats"><div><b id="mCoins" class="coin">0</b><span>Münzen</span></div><div><b id="mBest">0</b><span>Beste Combo</span></div><div><b id="mStars">0</b><span>Sterne</span></div></div>
     <div id="modes"><button data-m="scooter"><img alt="" src="./img/sc_start.webp"><b>Scooter</b><span></span></button><button data-m="bike"><img alt="" src="./img/bk_start.webp"><b>Bike</b><span></span></button></div>
     <div id="bigRow"><button id="shopTop" class="shopbig"><b>Shop</b><span></span></button><button id="lockTop" class="shopbig lock"><b>Locker</b><span>Kleider und Tricks</span></button></div>
-    <div class="big2"><button id="mkTop2" class="shopbig"><b>Park bauen</b><span>Dein Skatepark</span></button><button id="setTop" class="shopbig dim"><b>Optionen</b><span>Grafik und Hilfe</span></button></div>
+    <div class="big2"><button id="mkTop2" class="shopbig"><b>Park bauen</b><span>Dein Skatepark</span></button><button id="setTop" class="shopbig dim"><b>Optionen</b><span>Grafik, Ansicht, Sound</span></button></div>
     <div id="reRow" class="hide"><button id="reTop" class="shopbig"><b>Replay</b><span>Dein Trick in Zeitlupe</span></button><button id="phTop" class="shopbig"><b>Fotomodus</b><span>Bild in 4K</span></button></div>
   </div>
   <div id="day"><div class="rt"><b>Heute</b><span id="dayN">0/3</span></div><div id="dayL"></div></div>
@@ -529,8 +533,14 @@ body.touch #replay .keysonly{display:none}
 <div id="sets" class="hide">
   <div class="panel">
     <div class="head"><div class="logo small">Optionen</div><button id="setClose" class="chip">Zurück</button></div>
-    <div><div class="lbl">Einstellungen</div><div class="row" id="toggles"></div></div>
-    <div><div class="lbl">Grafik</div><div class="row" id="qual"></div><div class="small" style="margin-top:6px">Lädt einmal neu<span id="pxNow"></span></div></div>
+    <div><div class="lbl">Performance</div>
+      <div class="opt"><span>Grafik</span><div class="row" id="qual"></div></div>
+      <div class="opt"><span>Schärfe</span><div class="row" id="sharp"></div></div>
+      <div class="small">Am flüssigsten läuft es mit Niedrig und Schnell. Eine andere Grafik lädt das Spiel einmal neu<span id="pxNow"></span></div>
+      <div class="row" id="perfT" style="margin-top:8px"></div></div>
+    <div><div class="lbl">Ansicht</div><div class="opt"><span>Kamera</span><div class="row" id="camPick"></div></div><div id="viewS"></div></div>
+    <div><div class="lbl">Sound</div><div id="soundS"></div><div class="row" style="margin-top:8px"><button id="optReset" class="chip">Ansicht und Sound zurücksetzen</button></div></div>
+    <div><div class="lbl">Spiel</div><div class="row" id="toggles"></div></div>
     <div><div class="lbl">Hautfarbe</div><div class="row" id="skins"></div></div>
     <div><div class="lbl">Steuerung</div>
       <div class="keys keysonly">

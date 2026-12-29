@@ -6,7 +6,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LOOPS = new Set(['concre
 const MUSIC = 0.24, RIDE = 0.24, WHEELS = { rollc: 0.3, rollw: 0.31 };
 
 export class Audio {
-  constructor() { this.ctx = null; this.on = true; this._music = false; this.raw = []; this.B = {}; this.L = {}; this.takes = {}; }
+  constructor() { this.ctx = null; this.on = true; this._music = false; this.raw = []; this.B = {}; this.L = {}; this.takes = {}; this.vol = { all: 1, ride: 1, hits: 1, music: 1 }; }
   get music() { return this._music; }
   set music(v) { this._music = !!v; if (v && !this.song) { this.song = true; this.fetch('music'); } }
   /** makes the sounds beside the game, as soon as there is time for it */
@@ -27,9 +27,9 @@ export class Audio {
   wake() { const c = this.ctx; if (c && c.state !== 'running' && c.state !== 'closed' && !document.hidden) c.resume().catch(() => {}); }
   /** the desk: ride, landings and music, a room behind the landings and the limiter at the end */
   build(c, G) {
-    this.master = G(this.on ? 0.8 : 0, c.destination);
+    this.master = G(this.on ? 0.8 * this.vol.all : 0, c.destination);
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 14; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(G(0.86, this.master)); // 0.56 would take back what the node adds by itself
-    this.sum = G(1, lim); this.ride = G(RIDE, this.sum); this.hits = G(1, this.sum); this.band = G(0, this.sum);
+    this.sum = G(1, lim); this.ride = G(RIDE * this.vol.ride, this.sum); this.hits = G(this.vol.hits, this.sum); this.band = G(0, this.sum);
     this.conv = c.createConvolver(); this.conv.normalize = false; this.conv.connect(G(1, this.sum)); this.send = G(0, this.conv); this.hits.connect(this.send);
   }
   take(d) {
@@ -50,7 +50,9 @@ export class Audio {
     let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === this.takes[kind]) i = (i + 1) % l.length; if (!l[i]) return; this.takes[kind] = i;
     const s = c.createBufferSource(), g = c.createGain(); s.buffer = l[i]; s.playbackRate.value = (1.1 - 0.12 * clamp(v, 0, 1.2)) * (1 + (Math.random() - 0.5) * 0.05); g.gain.value = 0.16 + 0.55 * v; s.connect(g); g.connect(this.hits); s.start(c.currentTime);
   }
-  setMuted(m) { this.on = !m; if (this.master) this.master.gain.value = m ? 0 : 0.8; }
+  setMuted(m) { this.on = !m; this.levels({}); }
+  /** the sliders of the options, 0 to 1: all, ride, hits, music */
+  levels(v) { const o = Object.assign(this.vol, v); if (!this.master) return; this.to(this.master.gain, this.on ? 0.8 * o.all : 0, 0.02); this.to(this.ride.gain, RIDE * o.ride, 0.02); this.to(this.hits.gain, o.hits, 0.02); }
   /** how hard the ground pushes back: 1 on the flat, up to 1.35 at the bottom of a transition */
   press(dt, pl) { const v = pl.vel, n = pl.n, l = (this.lastV ??= v.clone()); let a = 1; if (n && dt > 0 && pl.state === 'ground') a = clamp((((v.x - l.x) * n.x + (v.y - l.y) * n.y + (v.z - l.z) * n.z) / dt + 9.81 * n.y) / 9.81, 0.3, 3); l.copy(v); this.load = (this.load ?? 1) + (a - (this.load ?? 1)) * Math.min(1, dt * 9); return clamp(this.load, 0.6, 2.4) ** 0.34; }
   /** st: speed, state, surface, pl (the player), hall (indoors) */
@@ -64,6 +66,6 @@ export class Audio {
     const go = !bike && r > 0 ? st.speed : 0, load = pl ? this.press(dt, pl) : 1; for (const k in ROLLS) this.loopTo(ROLLS[k], on === k && go ? rollGain(go) * WHEELS[ROLLS[k]] * load : 0, rollRate(go), go ? 0.03 : 0.045);
     // ---- music: one loop, always in time, whatever the pictures do
     if (this.music && !this.tune && this.B.music) { const s = this.tune = c.createBufferSource(); s.buffer = this.B.music[0]; s.loop = true; s.connect(this.band); s.start(c.currentTime + 0.03); }
-    this.to(this.band.gain, this.music ? MUSIC : 0, 0.25);
+    this.to(this.band.gain, this.music ? MUSIC * this.vol.music : 0, 0.25);
   }
 }

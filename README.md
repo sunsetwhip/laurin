@@ -2,7 +2,7 @@
 
 Kostenloses Browserspiel mit Scooter und Bike: 16 Skateparks, 13 Bike-Strecken, Tailwhips, Backflips und Grinds. Allein oder mit Freunden, ohne Installation.
 
-Spielen: https://laurinseiler0-alt.github.io/laurin/
+Spielen: https://sunsetwhip.github.io/laurin/
 
 ## Steuerung
 
