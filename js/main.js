@@ -115,7 +115,7 @@ async function build() {
   applyLook(); await usedReady((t) => renderer.initTexture(t)); // hair, cloth and prints too
   scene.add(rig.root);
   fx = new Fx(scene); fx.light(W); rec.tap(fx, ['burst', 'clods', 'trail', 'sparks']);
-  post = new Post(renderer, scene, camera, Q, W.day); post.setDay(W.day, W.night);
+  post = new Post(renderer, scene, camera, Q, W.day); post.setDay(W.day, W.night, W);
   gov = new Governor(renderer, post, steps(), PX.std, screenGap); gov.on = save.auto !== false; gov.onChange = showPixels; gov.set(gov.usual());
   camera.position.set(0, 6, -20); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   await stage.warm(W, camera); stage.show(W);
@@ -433,7 +433,7 @@ async function goTo(id, tod = save.tod, led = false, park) {
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     const w = await stage.build(id, tod, Q, (p) => { fill.style.width = `${p}%`; return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); });
     await stage.warm(w, camera); fill.style.width = '100%';
-    if (!far) dissolve(); W = stage.show(w); replay.reset(); rec.cut(); reMenu(); fx.clear(); fx.light(W); post.setDay(W.day, W.night); if (m.bike) save.bmap = id; else save.map = id; doneT = 0; save.tod = tod; save.spot = null; mapReady(); rode = false; back = null; blend.t = 1; if (swap) { save.mode = m.bike ? 'bike' : 'scooter'; applyLook(); modeUI(); tutState = new Set(tutList()); } applyMoves(); tutCur = null; updateTut(); comeBack(); persist(); runMenu(); lobby(); updateRig(0); settle(0); gov.rest?.();
+    if (!far) dissolve(); W = stage.show(w); replay.reset(); rec.cut(); reMenu(); fx.clear(); fx.light(W); post.setDay(W.day, W.night, W); if (m.bike) save.bmap = id; else save.map = id; doneT = 0; save.tod = tod; save.spot = null; mapReady(); rode = false; back = null; blend.t = 1; if (swap) { save.mode = m.bike ? 'bike' : 'scooter'; applyLook(); modeUI(); tutState = new Set(tutList()); } applyMoves(); tutCur = null; updateTut(); comeBack(); persist(); runMenu(); lobby(); updateRig(0); settle(0); gov.rest?.();
   } catch (e) { console.error(e); if (m.bike) { save.bmap = id; save.mode = 'bike'; } else { save.map = id; save.mode = 'scooter'; } persist(); location.reload(); } finally { rig.root.visible = true; moving = veiled = false; going = null; party.tell(); document.body.classList.remove('moving'); requestAnimationFrame(() => requestAnimationFrame(() => { if (!moving) c.classList.remove('on'); const f = after; after = null; f?.(); })); }
 }
 // the last picture of the old place melts into the new one

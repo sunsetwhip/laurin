@@ -7,6 +7,7 @@ import { Signs } from './signs.js';
 import { mergeGeos } from './build.js';
 import { triMaterial } from './mats.js';
 import { Kit } from './kit.js';
+import { RAIN } from './env.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), TAU = Math.PI * 2;
 // lettering of the street: one picture, 4 x 4 fields
@@ -46,9 +47,10 @@ export function street(scene, time, o) {
   const steel = 0x3a3f45, iron = 0x24272b;
 
   // ---- trees along both streets, each in a square of cast iron
-  const tr = []; for (const s of [-1, 1]) for (let t = -57; t <= 57; t += 9.5) { if (Math.abs(t) < 17) continue; for (const [x, z] of [[s * 11.1, t], [t, s * 11.1]]) if (clear(x, z, 1.5, 5) && !tr.some((q) => Math.hypot(q[0] - x, q[1] - z) < 7)) tr.push([x, z, 'beech', 0.92 + R() * 0.2]); }
+  const tr = [], lp = []; for (const s of [-1, 1]) for (let t = -57; t <= 57; t += 9.5) { if (Math.abs(t) < 17) continue; for (const [x, z] of [[s * 11.1, t], [t, s * 11.1]]) if (clear(x, z, 1.5, 5) && !tr.some((q) => Math.hypot(q[0] - x, q[1] - z) < 7)) tr.push([x, z, 'beech', 0.92 + R() * 0.2]); }
+  if (RAIN) { const all = tr.splice(0); all.forEach(([x, z, k, f], i) => { lp.push([x, z, Math.abs(x) < 11.2 && Math.abs(Math.abs(x) - 11.1) < 0.01 && !(Math.abs(Math.abs(z) - 11.1) < 0.01 && Math.abs(x) < 11) ? (x > 0 ? Math.PI : 0) : (z > 0 ? Math.PI / 2 : -Math.PI / 2), [1, null, 8, null, 0, null, 6, null][(i * 3 + (i >> 3)) % 8]]); P.addSolid({ x, z, r: 0.2, h: 8.6 }); }); } // in the rain lamps stand in their place
   for (const [x, z] of tr) grate(K, x, z);
-  o.trees(tr);
+  o.trees(tr); o.lamps?.(lp);
 
   // ---- cars at the kerb
   const cars = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const t = e * (18.6 + i * 6.1); if (Math.abs(t) > 58) continue; if (R() < 0.5 && clear(s * 7.75, t, 2.2, 7)) cars.push([s * 7.75, t, 0]); if (R() < 0.45 && clear(t, s * 7.75, 2.2, 7)) cars.push([t, s * 7.75, 1]); }

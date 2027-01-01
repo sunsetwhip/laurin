@@ -10,6 +10,7 @@ import { LOOKS } from './looks.js';
 import { buildMarks } from './marks.js';
 import { towers, railings } from './deco.js';
 import { bar as iron, joinSteel, kerbPaint, leg, pipe, steel, stripe } from './steel.js';
+import { RAIN } from './env.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -221,6 +222,7 @@ export function buildPark(scene, quality) {
     paintR: kerbPaint(0xd83a2e, under),
     railPaint: [0x1b1b1f, 0xff5a1f, 0x2fb6ff],
   };
+  M.ground.userData.level = (P.MAP.paint || []).some((z) => z.k === 'kerb') ? 'gut' : true;
   const geos = { concrete: new Geo(), wood: new Geo(), bowl: new Geo() };
   const group = new THREE.Group();
   const metalParts = [];
@@ -234,7 +236,7 @@ export function buildPark(scene, quality) {
   for (const o of P.OBS) {
     if (o.mat === 'dirt') continue;
     if (o.mat === 'building') {
-      const fm = facMats[o.fac] ||= frontMaterial(o.fac % FRONTS.length), fr = FRONTS[o.fac % FRONTS.length];
+      const fm = facMats[o.fac] ||= frontMaterial(o.fac % FRONTS.length, RAIN ? 0.13 : undefined), fr = FRONTS[o.fac % FRONTS.length];
       const g = new THREE.BoxGeometry(o.L, o.hA, o.W);
       g.rotateY(o.yaw - Math.PI / 2); g.translate(o.x, o.hA / 2, o.z);
       const ps = g.attributes.position, ns = g.attributes.normal, uv = g.attributes.uv;
@@ -246,7 +248,7 @@ export function buildPark(scene, quality) {
         uv.setXY(i, (t / w + 0.5) * n * fr.bay + 400 * (o.fac + 3) * fr.bay, y / o.hA * Math.max(1, Math.round(o.hA / fr.fl)) * fr.fl);
       }
       for (const [y, h, k] of [[o.hA + 0.2, 0.7, 0.36], [o.hA - 0.45, 0.16, 0.2], [fr.fl * 1.03 * o.hA / (Math.max(1, Math.round(o.hA / fr.fl)) * fr.fl), 0.2, 0.2]]) { const q = new THREE.BoxGeometry(o.L + k, h, o.W + k); q.rotateY(o.yaw - Math.PI / 2); q.translate(o.x, y, o.z); ledges.push(q); }
-      const mesh = shadow(new THREE.Mesh(g, [fm, fm, roofMat, roofMat, fm, fm]));
+      const mesh = shadow(new THREE.Mesh(g, [fm, fm, roofMat, roofMat, fm, fm])); mesh.userData.mir = true;
       group.add(mesh);
       continue;
     }

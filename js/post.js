@@ -74,7 +74,7 @@ export class Post {
     this.tri = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)).setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2))); this.tri.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.tri); this.sc.matrixWorldAutoUpdate = false; this.oc = new THREE.Camera();
     this.mAO = pass(AO.replace(/TAPS/g, quality === 'ultra' ? '14' : '9'), { tD: u(null), uP: u(new THREE.Vector4()), uNF: u(new THREE.Vector2()), uPx: u(new THREE.Vector2()), uR: u(0.7) }); this.mBlur = pass(BLUR, { tA: u(null), uD: u(new THREE.Vector2()) });
     this.mDown = pass(DOWN, { tA: u(null), uPx: u(new THREE.Vector2()), uFirst: u(0) }); this.mUp = pass(UP, { tA: u(null), uPx: u(new THREE.Vector2()), uK: u(1) }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
-    this.mFin = pass(FINAL(), { tC: u(null), tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()), uAO: u(0.85), uBloom: u(0.1), uTime: u(0), uSpeed: u(0), uDay: u(0), uSat: u(1.1), uCon: u(1.05), uSharp: u(0.22), uFine: u(1), toneMappingExposure: u(1) });
+    this.mFin = pass(FINAL(), { tC: u(null), tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()), uAO: u(0.85), uBloom: u(0.1), uTime: u(0), uSpeed: u(0), uDay: u(0), uSat: u(1.1), uCon: u(1.05), uSharp: u(0.22), uFine: u(1), toneMappingExposure: u(1), uGrS: SHARED.uGrS, uGrH: SHARED.uGrH, uGrL: SHARED.uGrL });
     this.fit(); this.setDay(day);
   }
   /** focus: distance to what is sharp (m), or 0 for no blur · hole: opening of the lens (m) · taps: samples of the blur disc */
@@ -84,7 +84,8 @@ export class Post {
     if (!this.dof) { const H = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.dof = [new THREE.WebGLRenderTarget(4, 4, { ...H, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true }), new THREE.WebGLRenderTarget(4, 4, H), new THREE.WebGLRenderTarget(4, 4, H)]; const D = { tD: u(null), uNF: u(new THREE.Vector2()), uLens: u(new THREE.Vector3()) };
       this.mNear = pass(NEAR, { ...D, tC: u(null), tA: u(null), uPx: u(new THREE.Vector2()), uAO: u(0) }); this.mDisc = pass(DISC.replace(/TAPS/g, String(this.taps)), { tA: u(null), uPx: u(new THREE.Vector2()), uR: u(1), uLod: u(0) }); this.mSoft = pass(SOFTEN, { tA: u(null), uPx: u(new THREE.Vector2()) }); this.mFinL = pass(FINAL(true), { ...this.mFin.uniforms, ...D, tF: u(null), uDx: u(new THREE.Vector2()) }); this.fit(); }
   }
-  setDay(day, night) { if (!this.enabled) return; const q = this.mFin.uniforms; q.uDay.value = day || night ? 1 : 0; q.uSat.value = day ? 1.07 : night ? 1.1 : 1.03; q.uCon.value = day ? 1.09 : 1.06; this.bl = day ? 0.07 : night ? 0.17 : 0.13; }
+  /** w: the world that is shown, for what it draws before the picture itself */
+  setDay(day, night, w) { this.world = w; if (!this.enabled) return; const q = this.mFin.uniforms; q.uDay.value = day || night ? 1 : 0; q.uSat.value = day ? 1.07 : night ? 1.1 : 1.03; q.uCon.value = day ? 1.09 : 1.06; this.bl = day ? 0.07 : w?.rain ? 0.24 : night ? 0.17 : 0.13; if (w?.rain) { q.uSat.value = 1.08; q.uCon.value = 1.1; } }
   // inner picture size as a share of the screen; the canvas itself never changes, so a switch is not visible
   fit() {
     const s = this.r.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, Math.round(s.x * this.scale)), h = Math.max(2, Math.round(s.y * this.scale)), n = w * h > 5e6 ? 2 : 4; if (this.main.samples !== n) { this.main.dispose(); this.main.samples = n; } this.main.setSize(w, h); this.w = w; this.h = h; this.cw = s.x; this.ch = s.y;
@@ -98,8 +99,9 @@ export class Post {
   setSize() { if (this.enabled) this.fit(); }
   draw(mat, target, load) { const r = this.r; this.tri.material = mat; r.setRenderTarget(target); const a = r.autoClear; r.autoClear = false; r.render(this.sc, this.oc); r.autoClear = a; }
   render(dt, t, speed = 0) {
-    const r = this.r; if (!this.enabled) { r.setRenderTarget(null); r.render(this.scene, this.camera); return; }
-    const c = this.camera, sm = r.shadowMap.autoUpdate; r.setRenderTarget(this.main); r.clear(); SHARED.uEnc.value = 1; r.render(this.scene, c); SHARED.uEnc.value = 0; r.shadowMap.autoUpdate = false; const f = this.mFin.uniforms;
+    const r = this.r, S = this.scene, au = S.matrixWorldAutoUpdate; if (this.world?.mirror) { this.world.mirror.draw(r, S, this.camera); S.matrixWorldAutoUpdate = false; } // everything is where it belongs already
+    if (!this.enabled) { r.setRenderTarget(null); r.render(S, this.camera); S.matrixWorldAutoUpdate = au; return; }
+    const c = this.camera, sm = r.shadowMap.autoUpdate; r.setRenderTarget(this.main); r.clear(); SHARED.uEnc.value = 1; r.render(this.scene, c); SHARED.uEnc.value = 0; S.matrixWorldAutoUpdate = au; r.shadowMap.autoUpdate = false; const f = this.mFin.uniforms;
     if (this.aoOn) {
       const q = this.mAO.uniforms, e = c.projectionMatrix.elements, [A, B] = this.ao; q.tD.value = this.main.depthTexture; q.uP.value.set(1 / e[0], 1 / e[5], 0, 0); q.uNF.value.set(c.near, c.far); q.uPx.value.set(1 / A.width, 1 / A.height); this.draw(this.mAO, A);
       const d = this.mBlur.uniforms; d.tA.value = A.texture; d.uD.value.set(1 / A.width, 0); this.draw(this.mBlur, B); d.tA.value = B.texture; d.uD.value.set(0, 1 / A.height); this.draw(this.mBlur, A); f.tA.value = A.texture; f.uAO.value = 0.9;

@@ -2,6 +2,7 @@
 // metres and filtered over the size of a pixel, so a tower 400 m away neither flickers nor turns into a flat grey box.
 import * as THREE from 'three';
 import { U } from './gfx.js';
+import { RAIN } from './env.js';
 
 const GLASS = [[0.42, 0.56, 0.68], [0.36, 0.5, 0.56], [0.5, 0.6, 0.66], [0.3, 0.4, 0.52], [0.52, 0.45, 0.36], [0.4, 0.55, 0.52]];
 const STONE = [[0.78, 0.72, 0.62], [0.84, 0.82, 0.78], [0.62, 0.6, 0.58], [0.6, 0.42, 0.33], [0.72, 0.62, 0.5], [0.46, 0.47, 0.5], [0.8, 0.7, 0.56]];
@@ -53,7 +54,7 @@ export class Towers {
   }
 }
 const PARS = `
-varying vec2 tUV; varying vec4 tA; varying vec3 tC, tN; uniform float uLit; float tRo, tMe; vec3 tNw, tEm;
+varying vec2 tUV; varying vec4 tA; varying vec3 tC, tN; uniform float uLit, uWet; float tRo, tMe; vec3 tNw, tEm;
 #ifndef GFX_SUN
 #define GFX_SUN
 uniform vec3 uSunW;
@@ -87,16 +88,17 @@ const COL = `
     vec3 wob = T * (h1 - 0.5) * 0.012 + vec3(0.0, (h2 - 0.5) * 0.01, 0.0) + vec3(0.0, 0.012 * sin(y * 0.11 + sd) , 0.0);
     c = mix(c, tC * 0.42, dk); c *= 1.0 - 0.5 * sh * (1.0 - gl); gc *= 1.0 - 0.35 * sh; gc = mix(gc, vec3(0.62, 0.6, 0.55), bl * 0.35); pr *= 1.0 - bl * 0.45;
     c *= 0.9 + 0.2 * th(vec2(floor(u / 40.0), sd)); c = mix(c, gc, gl); tMe = pr * gl; tRo = mix(tRo, 0.07 + 0.25 * bl, gl); tNw = normalize(N0 + wob * gl * pk * (uLit > 0.1 ? 0.35 : 1.0) + T * 0.0);
-    float on = pk * step(1.0 - uLit, h1) + (1.0 - pk) * uLit; tEm = (uLit > 0.3 ? mix(vec3(1.0, 0.74, 0.44), vec3(0.72, 0.88, 1.0), step(0.62, th(id * 2.3 + sd))) : vec3(1.0, 0.74, 0.44)) * on * gl * (uLit > 0.1 ? 0.8 : 0.3) * (0.5 + h2);
+    float on = pk * step(1.0 - uLit, h1) + (1.0 - pk) * uLit; tEm = (uLit > 0.3 ? mix(vec3(1.0, 0.74, 0.44), vec3(0.72, 0.88, 1.0), step(0.62, th(id * 2.3 + sd))) : vec3(1.0, 0.74, 0.44)) * on * gl * (uLit < 0.0 ? 0.0 : uLit > 0.1 ? 0.8 : 0.3) * (0.5 + h2);
+    if (uWet > 0.5) { c *= 0.11; tEm *= 4.2; tMe *= 0.5; tRo = max(tRo, 0.3); }
     float cr = tA.z > 70.0 ? 2.6 + 2.4 * th(vec2(sd, 9.0)) : 1.1, top = smoothstep(cr + f.y, cr - f.y, tA.z - y); float lv = bar(u, 0.6, 0.24, f.x); // crown: louvres in front of the plant
     if (top > 0.0) { c = mix(c, mix(vec3(0.16), mix(tC, vec3(0.5), 0.4), lv), top); tMe *= 1.0 - top * 0.7; tRo = mix(tRo, 0.5, top); tEm *= 1.0 - top; }
     c *= mix(0.62, 1.0, smoothstep(0.0, 45.0, y));
   } else c *= 0.8;
   diffuseColor.rgb = c; }`;
-function towerMaterial(day, lit = day ? 0.04 : 0.13) {
+function towerMaterial(day, lit = day ? 0.04 : RAIN ? 0.055 : 0.13) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uLit = { value: lit };
+    sh.uniforms.uLit = { value: lit }; sh.uniforms.uWet = { value: RAIN ? 1 : 0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aT; attribute vec3 aC; varying vec2 tUV; varying vec4 tA; varying vec3 tC, tN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n tUV = uv; tA = aT; tC = aC; tN = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + PARS).replace('#include <map_fragment>', COL).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRo;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = tMe;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNw, 0.0)).xyz);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += tEm;');

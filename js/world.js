@@ -10,11 +10,12 @@ import { triMaterial, scanMaterial } from './mats.js';
 import { boardMaterial } from './boards.js';
 import { image, mask } from './tex.js';
 import { U } from './gfx.js';
-import { DAY, SUN_DIR } from './env.js';
+import { DAY, RAIN, SUN_DIR } from './env.js';
 import { buildTrail } from './worldtrail.js';
 import { buildDirt } from './dirt.js';
 import { buildCity, buildHall, buildProps } from './env.js';
-import { cars } from './cars.js';
+import { cars, seen } from './cars.js';
+import { downtown, sport } from './rain.js';
 import { quayside } from './quay.js';
 import { trees, bushes, grass, palms, resetPlants, boughs } from './plants.js';
 import { Sheet, paint } from './marks.js';
@@ -175,7 +176,7 @@ function world(scene, time, Q) {
   { const f = PLACES[theme] || PLACES2[theme]; if (f) return f(scene, time, Q); }
   // a strip of tufts around the park edge
   const strip = (depth) => (r) => { const px = X1 - X0, pz = Z1 - Z0, d = 0.12 + Math.pow(r(), 1.6) * depth, s = r() * (px + pz) * 2; return s < px ? [X0 + s, Z0 - d, -0.03] : s < 2 * px ? [X0 + s - px, Z1 + d, -0.03] : s < 2 * px + pz ? [X0 - d, Z0 + s - 2 * px, -0.03] : [X1 + d, Z0 + s - 2 * px - pz, -0.03]; };
-  const sandM = land('sand', 0.3, 0xfff6ea), asphM = land('asph', 0.4), grassM = land('grass', 0.42, 0xf2f6dc), paveM = land('pave', 0.42);
+  const sandM = land('sand', 0.3, 0xfff6ea), asphM = land(RAIN ? 'nass' : 'asph', 0.4), grassM = land('grass', 0.42, 0xf2f6dc), paveM = land('pave', 0.42); asphM.userData.level = paveM.userData.level = true; // ground that lies level, for rain
   let blocks = null;
   if (theme === 'hall') {
     buildHall(scene, { word: 'DIE HALLE' });
@@ -258,17 +259,18 @@ function world(scene, time, Q) {
     around(scene, X0 - 26, X1 + 26, Z0 - 26, Z1 + 26, asphM, -0.01);
     for (const [a, b, c, d] of [[X0 - 6, X1 + 6, Z0 - 6, Z0], [X0 - 6, X1 + 6, Z1, Z1 + 6], [X0 - 6, X0, Z0, Z1], [X1, X1 + 6, Z0, Z1]]) plane(scene, a, b, c, d, paveM, 0.01);
     blocks = buildCity(scene, 'ring');
-    const parked = [], row = (x, a, b, al) => { for (let t = a + 8; t < b - 6; t += 5.6 + R() * 4) if (R() >= 0.22) parked.push(al ? [t, x, 1] : [x, t, 0]); };
+    seen(RAIN && Q !== 'low'); const posts = [], parked = [], row = (x, a, b, al) => { for (let t = a + 8; t < b - 6; t += 5.6 + R() * 4) if (R() >= 0.22) parked.push(al ? [t, x, 1] : [x, t, 0]); };
     row(X1 + 12, Z0 - 20, Z1 + 20); row(X0 - 12, Z0 - 20, Z1 + 20); row(Z1 + 12, X0 - 20, X1 + 20, 1); row(Z0 - 12, X0 - 20, X1 + 20, 1);
     const open = (x, z) => { for (let i = 0; i < 24; i++) for (const q of [3, 6]) if (P.heightAt(x + Math.cos(i / 24 * 6.2832) * q, z + Math.sin(i / 24 * 6.2832) * q) > 1.1) return false; return true; }, sp = inner(), leafy = sp.filter(([x, z]) => open(x, z)); palms(scene, sp.filter((s) => !leafy.includes(s)), time, Q);
-    { const st = leafy.map(([x, z]) => [x, z, 'beech', 1.15]); for (let x = X0 - 1; x < X1 + 3; x += 11.5) st.push([x, Z0 - 4.6, 'beech'], [x + 5, Z1 + 4.6, 'beech']); for (let z = Z0 + 6; z < Z1 - 3; z += 11.5) st.push([X0 - 4.6, z, 'beech'], [X1 + 4.6, z + 4, 'beech']); trees(scene, st, time, 0.8, Q); } // street trees
+    { const st = leafy.map(([x, z]) => [x, z, 'beech', 1.15]); for (let x = X0 - 1; x < X1 + 3; x += 11.5) st.push([x, Z0 - 4.6, 'beech'], [x + 5, Z1 + 4.6, 'beech']); for (let z = Z0 + 6; z < Z1 - 3; z += 11.5) st.push([X0 - 4.6, z, 'beech'], [X1 + 4.6, z + 4, 'beech']); trees(scene, RAIN ? st.filter((_, i) => i < leafy.length || i % 3 === 0) : st, time, 0.8, Q); } // street trees
     { // concrete barriers close the open sides between the houses: the edge of the map is something one can see
       const b = P.BOUNDS, L = 3, s = new THREE.Shape([[-0.3, 0], [0.3, 0], [0.3, 0.09], [0.13, 0.34], [0.09, 0.95], [-0.09, 0.95], [-0.13, 0.34], [-0.3, 0.09]].map((p) => new THREE.Vector2(...p))), list = [];
       const put = (x, z, along) => { if (P.heightAt(x, z) > 0.6) return; const g = new THREE.ExtrudeGeometry(s, { depth: L - 0.06, bevelEnabled: false }).translate(0, 0, -L / 2 + 0.03); if (along) g.rotateY(Math.PI / 2); list.push(g.translate(x, 0, z)); };
       for (let t = -72 + L / 2; t < 72; t += L) { for (const z of [b.z0 - 0.5, b.z1 + 0.5]) if (P.heightAt(t, Math.max(b.z0, Math.min(b.z1, z))) < 0.6) put(t, z, true); for (const x of [b.x0 - 0.5, b.x1 + 0.5]) if (P.heightAt(Math.max(b.x0, Math.min(b.x1, x)), t) < 0.6) put(x, t, false); }
       const m = new THREE.Mesh(mergeGeos(list), triMaterial('form', { scale: 0.5, color: 0xe2ded4 })); m.castShadow = m.receiveShadow = true; scene.add(m); }
-    street(scene, time, { trees: (l) => trees(scene, l, time, 0.8, Q), cars: (l) => cars(scene, [...parked, ...l.map((c) => [...c, 1])], 7, Q), bushes: (l) => bushes(scene, l, time, 1, Q) });
-    buildProps(scene, { fence: false });
+    const own = (l) => { if (!RAIN) return l; const near = (x, z) => l.filter((c) => !c[2]).sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))[0], a = near(7.75, 24), b = near(-7.75, 31); sport(scene, [[a[0], a[1], Math.PI, 0xffa808], [b[0], b[1], Math.PI, 0x0c0e11]]); return l.filter((c) => c !== a && c !== b); };
+    street(scene, time, { lamps: (l) => posts.push(...l), trees: (l) => trees(scene, l, time, 0.8, Q), cars: (l) => cars(scene, [...parked, ...own(l).map((c) => [...c, 1])], 7, Q), bushes: (l) => bushes(scene, l, time, 1, Q) });
+    buildProps(scene, { fence: false }); if (RAIN) { seen(false); return { blocks, ...downtown(scene, time, { Q, blocks, posts }) }; }
     return { blocks };
   }
   if (theme === 'dome') {

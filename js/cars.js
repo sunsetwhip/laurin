@@ -71,13 +71,17 @@ function blend(out, names, tone = TONE) {
   g.setAttribute('position', all(p)); g.setAttribute('normal', all(n)); g.setAttribute('color', all(c)); g.userData.shared = true; return g;
 }
 let made = {};
-const PAINT = [0xe4e5e6, 0xa9adb1, 0x111317, 0x3f444a, 0x18294a, 0x7a1518, 0xe4e5e6, 0x4d5b4e, 0x7d8285, 0xb5642a, 0x2f6a72];
+export const PAINT = [0xe4e5e6, 0xa9adb1, 0x111317, 0x3f444a, 0x18294a, 0x7a1518, 0xe4e5e6, 0x4d5b4e, 0x7d8285, 0xb5642a, 0x2f6a72];
 /** list: [[x, z, alongX]] */
+const SEEN = { on: false }; /* a wet street mirrors them */ export const seen = (on) => { SEEN.on = on; };
+const shapes = (k) => (made[k] ||= [2, 1, 0].map((f) => { const o = shell(k, f); return (f > 1 ? [['paint'], ['glass', 'lamp', 'tail'], ['trim', 'tire', 'white'], ['rim']] : f ? [['paint', 'glass'], ['trim', 'tire', 'white', 'rim', 'lamp', 'tail']] : [Object.keys(o)]).map((n) => blend(o, n, f > 1 ? TONE : { ...TONE, rim: 0x54585d })); }));
+/** one kind of car at a level (0 close by … 2 far away) as a list of shapes */
+export const carShape = (k, l) => shapes(k)[l];
 export function cars(scene, list, seed = 7, Q = 'high') {
   const R = rng(seed), items = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color(), names = Object.keys(KINDS), mat = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   for (const [x, z, al] of list) { const k = names[Math.floor(R() * names.length)], o = (R() - 0.5) * 0.16, yaw = (al ? Math.PI / 2 : 0) + (R() < 0.12 ? Math.PI : 0) + (R() - 0.5) * 0.025, at = new THREE.Vector3(al ? x : x + o, 0, al ? z + o : z), c = PAINT[Math.floor(R() * PAINT.length)]; items.push({ k: names.indexOf(k), M: m.compose(at, q.setFromAxisAngle(up, yaw), one).toArray(new Float32Array(16)), C: col.set(c).toArray(new Float32Array(3)), ball: new THREE.Sphere(at.setY(0.75), 2.5) }); }
   const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.25, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.05 }), gloss = mat({ roughness: 0.06, metalness: 0.38 }), dull = mat({ roughness: 0.78 }), metal = mat({ metalness: 0.85, roughness: 0.32 }), plain = mat({ roughness: 0.24, metalness: 0.25 });
   const far = Q === 'low' ? [0, 24] : Q === 'mid' ? [13, 40] : Q === 'high' ? [20, 60] : [32, 100];
-  const G = names.map((k) => (made[k] ||= [2, 1, 0].map((f) => { const o = shell(k, f); return (f > 1 ? [['paint'], ['glass', 'lamp', 'tail'], ['trim', 'tire', 'white'], ['rim']] : f ? [['paint', 'glass'], ['trim', 'tire', 'white', 'rim', 'lamp', 'tail']] : [Object.keys(o)]).map((n) => blend(o, n, f > 1 ? TONE : { ...TONE, rim: 0x54585d })); }))); // further off the rims are not metal any more, so darker
-  pooled(scene, items, [far[0] ? G.map(([g]) => [[g[0], paint, true], [g[1], gloss], [g[2], dull], [g[3], metal]]) : null, G.map(([, g]) => [[g[0], paint, true], [g[1], dull]]), G.map(([, , g]) => [[g[0], plain, true]])], far, 36, false);
+  const G = names.map(shapes), on = SEEN.on, set = (im) => { im.userData.mir = on; im.userData.dry = true; }; // further off the rims are not metal any more, so darker
+  pooled(scene, items, [far[0] ? G.map(([g]) => [[g[0], paint, true, set], [g[1], gloss, false, set], [g[2], dull, false, set], [g[3], metal, false, set]]) : null, G.map(([, g]) => [[g[0], paint, true, set], [g[1], dull, false, set]]), G.map(([, , g]) => [[g[0], plain, true, set]])], far, 36, false);
 }

@@ -10,6 +10,9 @@ export const U = {
   uGI: { value: px(0, 0, 0, 1) }, uGH: { value: px(0, 0, 0, 0) }, uGIBox: { value: new THREE.Vector4(0, 0, 1e-6, 1e-6) }, uGround: { value: new THREE.Vector3(0.3, 0.3, 0.3) }, uGIOn: { value: 0 },
   uFar: { value: noDepth() }, uSunD: { value: noDepth() }, uFarM: { value: new THREE.Matrix4() }, uFarOn: { value: 0 }, uFarTx: { value: new THREE.Vector2() }, uFarN: { value: 0.1 },
   uBlob: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -999, 0, 0.1)) }, // wheels, deck and rider as balls: they hide the sky from the ground close to them
+  uLift: { value: new THREE.Vector2(0.3, 5) }, // between these heights light that comes from the ground fades away
+  uGrS: { value: new THREE.Vector3(1, 1, 1) }, uGrH: { value: new THREE.Vector3(1, 1, 1) }, uGrL: { value: new THREE.Vector3() }, // colour grading: tint of the shadows, tint of the lights, what is added to black
+  uWetP: { value: new THREE.Vector4(0.56, 1, 1, 0) }, // rain: from which value of the noise there is a puddle, rings of drops, how strongly the street mirrors
   uEnc: { value: 0 }, // 1 while the picture goes into the multisampled target, see ENC
   uCook: { value: white() }, uCookP: { value: new THREE.Vector4(0, 0, 0, 0) }, uCookD: { value: new THREE.Vector2() }, // shade of high boughs, as seen on the ground; uCookP.z < 0: spots of sun under real ones instead
   uSoft: { value: 0 }, // evening: takes some of the sun from faces turned straight at it, or bright things burn out while the ground only just catches the light
@@ -18,9 +21,9 @@ export const U = {
   uHaze: { value: new THREE.Color(0.8, 0.85, 0.95) }, uHazeSun: { value: new THREE.Color(1, 0.9, 0.7) }, uHazeP: { value: new THREE.Vector4(0.0011, 0.012, 0.92, 4) }, // density, height falloff, max, sun tightness
 };
 // changes every picture and belongs to no map: the rider's own shadow map, and where the kept shadow map around the rider counts
-export const LIVE = { uRid: { value: noDepth() }, uRidM: { value: new THREE.Matrix4() }, uRidP: { value: new THREE.Vector4(0.5, 0.1, 0.002, 0.001) }, uNearC: { value: new THREE.Vector3(0.5, 0.5, 2) }, uWind: { value: 0 } };
+export const LIVE = { uMir: { value: white() }, uMirM: { value: new THREE.Matrix4() }, uMirS: { value: new THREE.Vector4(1, 0, 0, 0) }, /* the street seen from below, see rain.js */ uRid: { value: noDepth() }, uRidM: { value: new THREE.Matrix4() }, uRidP: { value: new THREE.Vector4(0.5, 0.1, 0.002, 0.001) }, uNearC: { value: new THREE.Vector3(0.5, 0.5, 2) }, uWind: { value: 0 } };
 export const SHT = { value: 0 }; // time as the shadows of leaves see it: stands still while their map is kept
-export const RIDER = 5; // layer of everything the rider carries
+export const RIDER = 5, MIRROR = 14; // layers: everything the rider carries, everything a wet street mirrors
 export const FINE = { on: true };
 
 // Brightness is squeezed into 0..1 before the samples of a pixel are averaged and opened again afterwards (post.js).
@@ -38,10 +41,12 @@ THREE.Material.prototype.customProgramCacheKey = function () { return 'g' + (thi
 const C = THREE.ShaderChunk;
 { let t = C.tonemapping_pars_fragment; const i = t.indexOf('vec3 ACESFilmicToneMapping'); let e = t.indexOf('{', i); for (let d = 1; d;) { const ch = t[++e]; d += ch === '{' ? 1 : ch === '}' ? -1 : 0; }
   C.tonemapping_pars_fragment = t.slice(0, i) + `
+uniform vec3 uGrS, uGrH, uGrL;
 vec3 gCurve(vec3 x){ // Uchimura: toe, straight middle, shoulder
   const float P = 1.0, a = 1.04, m = 0.2, l = 0.36, c = 1.22; float l0 = (P - m) * l / a, S0 = m + l0, S1 = m + a * l0, C2 = a * P / (P - S1); vec3 w0 = 1.0 - smoothstep(0.0, m, x), w2 = step(m + l0, x), w1 = 1.0 - w0 - w2;
   return m * pow(x / m, vec3(c)) * w0 + (m + a * (x - m)) * w1 + (P - (P - S1) * exp(-C2 * (x - S0) / P)) * w2; }
-vec3 ACESFilmicToneMapping(vec3 color){ color = max(color * toneMappingExposure, vec3(0.0)); float mx = max(color.r, max(color.g, color.b)); color = mix(color, vec3(mx), 0.05 * smoothstep(0.9, 2.6, mx) + 0.4 * smoothstep(4.0, 16.0, mx)); vec3 k = gCurve(color); vec3 h = color / max(mx, 1e-4) * gCurve(vec3(mx)).x; return clamp(mix(k, h, 0.4 * (1.0 - smoothstep(0.6, 2.2, mx))), 0.0, 1.0); }` + t.slice(e + 1); }
+vec3 ACESFilmicToneMapping(vec3 color){ color = max(color * toneMappingExposure, vec3(0.0)); float mx = max(color.r, max(color.g, color.b)); color = mix(color, vec3(mx), 0.05 * smoothstep(0.9, 2.6, mx) + 0.4 * smoothstep(4.0, 16.0, mx)); vec3 k = gCurve(color); vec3 h = color / max(mx, 1e-4) * gCurve(vec3(mx)).x; k = clamp(mix(k, h, 0.4 * (1.0 - smoothstep(0.6, 2.2, mx))), 0.0, 1.0);
+  float gl = dot(k, vec3(0.2126, 0.7152, 0.0722)); return clamp(k * mix(uGrS, uGrH, smoothstep(0.0, 0.42, gl)) + uGrL * (1.0 - gl), 0.0, 1.0); }` + t.slice(e + 1); }
 C.lights_pars_begin += `
 #ifndef GFX_PARS
 #define GFX_PARS
@@ -54,7 +59,17 @@ uniform sampler2D uGI, uGH;
 uniform sampler2D uCook;
 #endif
 #if defined(COOK) || defined(GLADE)
-uniform vec4 uCookP; uniform vec2 uCookD; uniform float uWind;
+uniform vec4 uCookP; uniform vec2 uCookD;
+#endif
+#if defined(COOK) || defined(GLADE) || defined(WET)
+uniform float uWind;
+#endif
+uniform vec2 uLift;
+#ifdef WET
+uniform sampler2D uMir; uniform mat4 uMirM; uniform vec4 uMirS, uWetP; vec3 wtOpen(vec2 q){ vec3 c = texture2D(uMir, q).rgb; c *= c; return c / (1.0 - min(max(c.r, max(c.g, c.b)), 0.94)); }
+float wtH(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// rings on water: one drop per cell, each at its own time and every time somewhere else, its ring never leaves the cell
+vec2 wtRing(vec2 p, float t){ vec2 g = floor(p), f = p - g; t += wtH(g) * 9.0; float j = floor(t), k = t - j; vec2 d = f - 0.32 - 0.36 * vec2(wtH(g + j * 1.7 + 3.1), wtH(g + j * 2.3 + 8.7)); float r = length(d), a = (r - k * 0.3) * 30.0; return d / max(r, 1e-3) * sin(a * 2.2) * exp(-a * a) * (1.0 - k) * (1.0 - k); }
 #endif
 uniform highp sampler2DShadow uFar, uSunD, uRid; uniform mat4 uRidM; uniform vec4 uRidP; uniform vec3 uNearC; uniform vec4 uGIBox; uniform vec3 uGround, uAmb; uniform float uGIOn, uFarOn, uFarN, uSoft; uniform mat4 uFarM; uniform vec2 uPen, uFarTx; uniform vec4 uBlob[4];
 vec2 gVogel(int i, float n, float a, float j){ float r = sqrt((float(i) + j) / n), t = float(i) * 2.39996323 + a; return r * vec2(cos(t), sin(t)); }
@@ -155,14 +170,25 @@ float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity,
 
 // seen flat, a rough surface does not turn into a mirror: its own grain stands in the way
 for (const k of ['lights_physical_pars_fragment', 'lights_lambert_pars_fragment']) C[k] = C[k].replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * (1.0 - uSoft * dotNL) * directLight.color;');
-C.lights_physical_fragment += '\nmaterial.specularF90 *= mix(mix(1.0, 0.3, smoothstep(0.3, 0.75, material.roughness)), 1.0, metalnessFactor);';
+C.lights_physical_fragment = `#ifdef WET
+vec3 wtP = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition, wtG = normalize(transpose(mat3(viewMatrix)) * nonPerturbedNormal), wtN = vec3(0.0, 1.0, 0.0); float wtF = 0.0, wtQ = 0.0, wtK = 1.0, wtG2 = 0.0;
+{ float up = smoothstep(0.25, 0.9, wtG.y), px = length(fwidth(wtP.xz));
+#if WET > 1
+  // level ground: a film of water everywhere, puddles where the ground lies lowest
+  wtF = smoothstep(0.995, 0.9995, wtG.y) * (1.0 - smoothstep(0.05, 0.1, abs(wtP.y))); vec3 a = texture2D(tMask, wtP.xz * 0.029 + 0.13).rgb, b = texture2D(tMask, wtP.xz * 0.11 + 0.57).rgb; wtK = b.g;
+  wtQ = wtF * smoothstep(uWetP.x, uWetP.x + 0.055, a.g * 0.62 + b.b * 0.38 + WETGUT + (0.5 - gWetH) * 0.09 * (1.0 - smoothstep(0.02, 0.08, px)));
+  vec3 n = normalize(transpose(mat3(viewMatrix)) * normal); float near = 1.0 - smoothstep(0.012, 0.05, px); vec2 r = uWetP.y * near * (wtRing(wtP.xz * 2.1, uWind * 1.5) + wtRing(wtP.zx * 3.3 + 7.3, uWind * 1.9)); wtN = normalize(vec3(mix(n.xz * 0.5 * near, vec2(0.0), wtQ) + r * mix(0.12, 0.34, wtQ), 1.0).xzy); normal = normalize(mix(normal, nonPerturbedNormal, wtQ)); { vec2 w = normalize(wtP.xz - cameraPosition.xz + 1e-4); float near2 = 1.0 - smoothstep(0.02, 0.09, px); wtG2 = near2 * clamp(dot(n.xz, w) * 5.0, -0.75, 2.6); }
+#endif
+  diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.42, 0.44, 0.46), vec3(0.24, 0.26, 0.28), wtQ), up * (1.0 - metalnessFactor)); roughnessFactor = mix(roughnessFactor, max(0.16, roughnessFactor * 0.5), up); }
+#endif
+` + C.lights_physical_fragment + '\nmaterial.specularF90 *= mix(mix(1.0, 0.3, smoothstep(0.3, 0.75, material.roughness)), 1.0, metalnessFactor);';
 C.aomap_fragment += `
 #ifdef STANDARD
 if (uGIOn > 0.5) {
   vec3 gN = normalize(transpose(mat3(viewMatrix)) * geometryNormal), gP = cameraPosition - transpose(mat3(viewMatrix)) * vViewPosition;
   vec2 gu = (gP.xz + gN.xz * 0.4 - uGIBox.xy) * uGIBox.zw, ge = abs(gu - 0.5) * 2.0;
   float gE = 1.0 - smoothstep(0.9, 1.0, max(ge.x, ge.y)); vec4 g1 = texture2D(uGI, gu), g2 = texture2D(uGH, gu);
-  float gh = max(0.0, gP.y - g2.a), lift = smoothstep(0.3, 5.0, gh), vis = mix(1.0, mix(g1.a, 1.0, lift), gE), up = gN.y * 0.5 + 0.5;
+  float gh = max(0.0, gP.y - g2.a), lift = smoothstep(uLift.x, uLift.y, gh), vis = mix(1.0, mix(g1.a, 1.0, lift), gE), up = gN.y * 0.5 + 0.5;
   vec3 bnc = g1.rgb * (1.0 - lift) * (0.35 + 0.65 * up) + (g2.rgb - uGround) * (1.0 - up) / (1.0 + gh * 0.12);
 #ifndef NO_BLOB
   { vec3 bq = uBlob[3].xyz - gP; if (dot(bq, bq) < 9.0) { float bo = 1.0; for (int i = 0; i < 4; i++) { if (i == 1) continue; vec3 br = uBlob[i].xyz - gP; float l2 = dot(br, br) + 1e-4, q = uBlob[i].w; bo *= 1.0 - clamp(dot(gN, br) * q * q / (l2 * sqrt(l2)), 0.0, 0.85); } { vec3 a = uBlob[0].xyz + uBlob[1].xyz - gP, w = uBlob[2].xyz - uBlob[0].xyz; a += w * clamp(-dot(a, w) / max(dot(w, w), 1e-4), 0.0, 1.0); float l2 = dot(a, a) + 1e-4; bo *= 1.0 - clamp(dot(gN, a) * uBlob[1].w / l2, 0.0, 0.8); } vis *= bo; bnc *= bo; } }
@@ -171,6 +197,13 @@ if (uGIOn > 0.5) {
   float gv = saturate(dot(geometryNormal, geometryViewDir));
   reflectedLight.indirectSpecular *= saturate(pow(gv + vis, exp2(-16.0 * material.roughness - 1.0)) - 1.0 + vis);
 }
+#if defined(WET) && WET > 1
+if (wtF > 0.0 && uMirS.z > 0.0) { // what the street mirrors: sharp in puddles, drawn out into long streaks by the grain of wet asphalt
+  vec2 w = normalize(wtP.xz - cameraPosition.xz + 1e-4), e = wtN.xz; vec4 q = uMirM * vec4(wtP.x, 0.0, wtP.z, 1.0); vec2 m = clamp(q.xy / q.w + vec2(dot(e, vec2(-w.y, w.x)) * 0.16, dot(e, w) * 0.3), 0.002, 0.998);
+  vec3 sh = wtOpen(vec2(m.x, m.y * uMirS.x - uMirS.y)), so = wtOpen(vec2(m.x, mix(uMirS.x + uMirS.y * 2.0, 1.0, m.y))); float cv = saturate(dot(geometryViewDir, nonPerturbedNormal)), fr = 0.035 + 0.965 * pow(1.0 - cv, 5.0);
+  so *= 1.0 + 4.5 * smoothstep(0.03, 0.5, max(so.r, max(so.g, so.b))); so *= 1.0 + wtG2 * (1.0 - wtQ); // lamps are far brighter than the picture can hold; and every stone that leans towards one of them flashes
+  float k = mix(0.12, 0.94, wtQ); vec3 c = mix(so * mix(0.55, 1.15, wtK), sh, k) * mix(min(0.62, fr * 1.5), fr, wtQ); reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, c * uWetP.z, wtF); }
+#endif
 #endif
 `;
 // haze: thicker near the ground, tinted by the direction to the sun
@@ -237,6 +270,7 @@ export function watch(renderer) {
   const S = renderer.shadowMap, draw = S.render, clear = renderer.clear, M = new THREE.Matrix4();
   renderer.clear = function (...a) { if (!hold || renderer.getRenderTarget() !== hold) clear.apply(this, a); };
   S.render = function (lights, scene, cam) {
+    if (S.skip) return; // the mirror picture takes the shadows that are there
     const m = cam.layers.mask, sh = lights.find((l) => l.shadow.part >= 0 && l.shadow.needsUpdate)?.shadow; let front;
     if (sh) { front = sh.map; if (back?.width !== front.width) { back?.dispose(); back = shadowMap(front.width); } sh.map = back; M.copy(sh.matrix); hold = sh.part ? back : null; }
     eye = cam; draw.call(this, lights, scene, cam); eye = hold = null; cam.layers.mask = m;
@@ -266,6 +300,8 @@ export function bakeFarShadow(renderer, scene, sun, dir, center, { hx, hz, m, up
 }
 export function setPenumbra(sun, elev) { const c = sun.shadow.camera, w = c.right - c.left; U.uPen.value.set((c.far - c.near) / w * 0.0093 * 1.1, 0.035 / w); }
 /** only what stands under such boughs, and the rider, pays for the extra picture */
+/** rain: ground that lies level mirrors the city (2), everything else only gets darker and glossier (1). gut: the floor knows where its gutters are */
+export const wet = (root) => root.traverse((o) => { if (!o.isMesh) return; for (const m of [o.material].flat()) { if (!m.isMeshStandardMaterial || m.transparent || m.isMeshPhysicalMaterial || o.userData.dry) continue; const two = !!m.userData.level; (m.defines ??= {}).WET = two ? 2 : 1; if (two) m.defines.WETGUT = m.userData.level === 'gut' ? '0.16 * gut' : '0.0'; } });
 export const shaded = (root) => root.traverse((o) => { if (o.material) for (const m of [o.material].flat()) (m.defines ??= {}).COOK = ''; });
 /** Shade of boughs high above that are not drawn themselves: their outlines are laid onto a picture of the ground once and softened like the edge of a
  *  shadow from that height. parts: [instanced mesh, leaf picture or null] …, dir: towards the sun */

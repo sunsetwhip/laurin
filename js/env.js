@@ -16,17 +16,18 @@ import { lampSpots } from './deco.js';
 import { barriers } from './rims.js';
 
 // time of day: midday by default, sunset over the sea as an option. Both skies are computed cloudscapes.
-export let DAY = true, NIGHT = false, POLAR = false; // POLAR: a night far in the north, with northern lights
+export let DAY = true, NIGHT = false, POLAR = false, RAIN = false; // RAIN: a night in the rain, lit by signs and street lamps · POLAR: a night far in the north, with northern lights
 export const SUN_DIR = new THREE.Vector3(0, 1, 0);
 export const SUN_E = [0, 0, 0], SKY_L = [1, 1, 1];
-const SKIES = { day: { u: 214.1 / 360, el: 34, pic: 30, az: [-0.82, 0.57], sun: [1.0, 0.885, 0.735], E: 11.8, ground: [0.36, 0.33, 0.28] }, grove: { u: 214.1 / 360, el: 45, pic: 30, az: [-0.82, 0.57], sun: [1.0, 0.885, 0.72], E: 12.5, ground: [0.3, 0.29, 0.22] }, dusk: { u: 239.6 / 360, el: 15, az: [-0.9, 0.43], sun: [1.0, 0.655, 0.375], E: 15.5, soft: 0.38, ground: [0.36, 0.28, 0.24] }, night: { u: 0.5, el: 52, az: [-0.8, -0.52], sun: [0.88, 0.94, 1.0], E: 6.4, ground: [0.07, 0.068, 0.085] }, polar: { u: 0.5, el: 47, az: [-0.62, 0.78], sun: [1.0, 0.95, 0.86], E: 3.5, ground: [0.1, 0.14, 0.17] } }; // night: floodlights from a mast
+const SKIES = { day: { u: 214.1 / 360, el: 34, pic: 30, az: [-0.82, 0.57], sun: [1.0, 0.885, 0.735], E: 11.8, ground: [0.36, 0.33, 0.28] }, grove: { u: 214.1 / 360, el: 45, pic: 30, az: [-0.82, 0.57], sun: [1.0, 0.885, 0.72], E: 12.5, ground: [0.3, 0.29, 0.22] }, dusk: { u: 239.6 / 360, el: 15, az: [-0.9, 0.43], sun: [1.0, 0.655, 0.375], E: 15.5, soft: 0.38, ground: [0.36, 0.28, 0.24] }, night: { u: 0.5, el: 52, az: [-0.8, -0.52], sun: [0.88, 0.94, 1.0], E: 6.4, ground: [0.07, 0.068, 0.085] }, polar: { u: 0.5, el: 47, az: [-0.62, 0.78], sun: [1.0, 0.95, 0.86], E: 3.5, ground: [0.1, 0.14, 0.17] }, rain: { u: 0.5, el: 60, az: [-0.55, -0.6], sun: [0.66, 0.86, 1.0], E: 1.25, ground: [0.026, 0.031, 0.036] } }; // night: floodlights from a mast
 let S0 = SKIES.day;
 export function setTime(tod) {
-  POLAR = tod === 'polar'; NIGHT = tod === 'night' || POLAR; DAY = !NIGHT && tod !== 'sunset'; S0 = POLAR ? SKIES.polar : NIGHT ? SKIES.night : tod === 'grove' ? SKIES.grove : DAY ? SKIES.day : SKIES.dusk; // grove: a higher sun, so light gets past the treetops
+  POLAR = tod === 'polar'; RAIN = tod === 'rain'; U.uLift.value.set(0.3, RAIN ? 9 : 5); if (RAIN) { U.uGrS.value.set(0.74, 1.0, 1.12); U.uGrH.value.set(1.05, 1.0, 0.93); U.uGrL.value.set(0.0, 0.0035, 0.0055); } else { U.uGrS.value.set(1, 1, 1); U.uGrH.value.set(1, 1, 1); U.uGrL.value.set(0, 0, 0); } NIGHT = tod === 'night' || POLAR || RAIN; DAY = !NIGHT && tod !== 'sunset'; S0 = POLAR ? SKIES.polar : RAIN ? SKIES.rain : NIGHT ? SKIES.night : tod === 'grove' ? SKIES.grove : DAY ? SKIES.day : SKIES.dusk; // grove: a higher sun, so light gets past the treetops
   const e = S0.el * Math.PI / 180, l = Math.hypot(S0.az[0], S0.az[1]); SUN_DIR.set(S0.az[0] / l * Math.cos(e), Math.sin(e), S0.az[1] / l * Math.cos(e)); U.uSunW.value.copy(SUN_DIR);
-  for (let c = 0; c < 3; c++) { SUN_E[c] = S0.sun[c] * S0.E; SKY_L[c] = POLAR ? [0.07, 0.19, 0.2][c] : NIGHT ? [0.15, 0.12, 0.21][c] : DAY ? [0.42, 0.48, 0.64][c] : [0.47, 0.5, 0.64][c]; }
+  for (let c = 0; c < 3; c++) { SUN_E[c] = S0.sun[c] * S0.E; SKY_L[c] = POLAR ? [0.07, 0.19, 0.2][c] : RAIN ? [0.026, 0.041, 0.047][c] : NIGHT ? [0.15, 0.12, 0.21][c] : DAY ? [0.42, 0.48, 0.64][c] : [0.47, 0.5, 0.64][c]; }
   U.uGround.value.set(...S0.ground); U.uSoft.value = S0.soft || 0;
   if (POLAR) { U.uHaze.value.setRGB(0.022, 0.06, 0.08); U.uHazeSun.value.setRGB(0.03, 0.085, 0.09); U.uHazeP.value.set(0.0011, 0.011, 0.9, 7); }
+  else if (RAIN) { U.uHaze.value.setRGB(0.07, 0.061, 0.041); U.uHazeSun.value.setRGB(0.075, 0.07, 0.052); U.uHazeP.value.set(0.003, 0.011, 0.96, 7); }
   else if (NIGHT) { U.uHaze.value.setRGB(0.085, 0.06, 0.13); U.uHazeSun.value.setRGB(0.12, 0.075, 0.13); U.uHazeP.value.set(0.0011, 0.011, 0.9, 7); }
   else if (DAY) { U.uHaze.value.setRGB(0.74, 0.96, 1.25); U.uHazeSun.value.setRGB(1.8, 1.62, 1.38); U.uHazeP.value.set(0.0011, 0.011, 0.9, 7); } else { U.uHaze.value.setRGB(0.9, 0.78, 0.8); U.uHazeSun.value.setRGB(2.9, 1.7, 0.92); U.uHazeP.value.set(0.0011, 0.012, 0.9, 7); }
 }
@@ -99,16 +100,27 @@ void main(){
   #include <colorspace_fragment>
   ${ENC}
 }`;
+// rain over the city: low clouds that take up the light of the streets, warm above the roofs, dark and a little green further up
+const RAIN_FS = /* glsl */`
+uniform float uEnc, uTime; uniform sampler2D tMask; varying vec3 vDir;
+void main(){
+  vec3 d = normalize(vDir); float y = max(d.y, 0.0); vec2 q = d.xz / (y + 0.22); float n = texture2D(tMask, q * 0.05 + uTime * 0.0012).b * 0.6 + texture2D(tMask, q * 0.13 + 0.4 - uTime * 0.002).g * 0.4, cl = smoothstep(0.3, 0.72, n);
+  vec3 c = mix(vec3(0.02, 0.029, 0.031), vec3(0.007, 0.0115, 0.014), smoothstep(0.05, 0.7, y)) * (0.75 + 0.7 * cl) + vec3(0.05, 0.041, 0.024) * exp(-y * 5.2) * (0.72 + 0.56 * cl) + vec3(0.05, 0.05, 0.04) * exp(-y * 24.0);
+  gl_FragColor = vec4(c, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  ${ENC}
+}`;
 /** what shines on the place at night: the sky above the city and, all round at the height of the roofs, neon in another colour on every side */
 function neonLight() {
-  const W = 128, H = 64, o = new Uint16Array(W * H * 4), hf = THREE.DataUtils.toHalfFloat, S = POLAR ? [[0, [0.05, 0.62, 0.34]], [95, [0.05, 0.42, 0.46]], [180, [0.05, 0.66, 0.36]], [265, [0.24, 0.14, 0.55]]] : [[0, [1.05, 0.1, 0.56]], [90, [0.07, 0.56, 0.86]], [180, [0.85, 0.36, 0.1]], [270, [0.36, 0.14, 0.95]]], [mid, wide] = POLAR ? [34, 24] : [9, 15], low = POLAR ? [0.018, 0.05, 0.075] : [0.045, 0.045, 0.1], rise = POLAR ? [0.01, 0.05, 0.05] : [0.16, 0.09, 0.15];
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = ((i + 0.5) / W - 0.5) * 360, e = ((j + 0.5) / H - 0.5) * 180, k = (j * W + i) * 4, c = e < -2 ? [...S0.ground] : low.map((v, q) => v + rise[q] * Math.exp(-e / 14)); for (const [b, l] of S) { const d = Math.abs(((a - b + 540) % 360) - 180), g = Math.exp(-((d / 34) ** 2)) * Math.exp(-(((e - mid) / wide) ** 2)); for (let q = 0; q < 3; q++) c[q] += l[q] * g; } for (let q = 0; q < 3; q++) o[k + q] = hf(c[q]); o[k + 3] = hf(1); }
+  const W = RAIN ? 256 : 128, H = W / 2, o = new Uint16Array(W * H * 4), hf = THREE.DataUtils.toHalfFloat, S = RAIN ? [[14, [4.6, 3.8, 2.6], 3.5, 15, 12], [62, [4.4, 2.2, 0.5], 2.6, 11, 9], [104, [0.15, 1.9, 2.7], 2, 9, 8], [151, [5, 4.2, 3], 4, 17, 13], [196, [3.2, 0.2, 0.12], 2.4, 9, 7], [228, [4.8, 3.5, 1.9], 4.4, 13, 11], [287, [4.4, 3.8, 2.8], 3, 16, 12], [330, [0.2, 1.7, 2.4], 2, 10, 8], [40, [7, 4.6, 2.2], 3, 44, 3], [170, [7, 4.6, 2.2], 3, 38, 3], [262, [7, 4.6, 2.2], 3, 50, 3]] : POLAR ? [[0, [0.05, 0.62, 0.34]], [95, [0.05, 0.42, 0.46]], [180, [0.05, 0.66, 0.36]], [265, [0.24, 0.14, 0.55]]] : [[0, [1.05, 0.1, 0.56]], [90, [0.07, 0.56, 0.86]], [180, [0.85, 0.36, 0.1]], [270, [0.36, 0.14, 0.95]]], [mid, wide] = POLAR ? [34, 24] : [9, 15], low = RAIN ? [0.012, 0.018, 0.021] : POLAR ? [0.018, 0.05, 0.075] : [0.045, 0.045, 0.1], rise = RAIN ? [0.1, 0.078, 0.045] : POLAR ? [0.01, 0.05, 0.05] : [0.16, 0.09, 0.15];
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = ((i + 0.5) / W - 0.5) * 360, e = ((j + 0.5) / H - 0.5) * 180, k = (j * W + i) * 4, c = e < -2 ? [...S0.ground] : low.map((v, q) => v + rise[q] * Math.exp(-e / 14)); for (const [b, l, w0 = 34, m0 = mid, h0 = wide] of S) { const d = Math.abs(((a - b + 540) % 360) - 180), g = Math.exp(-((d / w0) ** 2)) * Math.exp(-(((e - m0) / h0) ** 2)); for (let q = 0; q < 3; q++) c[q] += l[q] * g; } for (let q = 0; q < 3; q++) o[k + q] = hf(c[q]); o[k + 3] = hf(1); }
   const t = new THREE.DataTexture(o, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 const rollFor = () => S0.u - Math.atan2(SUN_DIR.z, SUN_DIR.x) / (2 * Math.PI);
 export function buildSky(scene, renderer, time, low) {
   if (NIGHT) {
-    const m = new THREE.ShaderMaterial({ uniforms: { tMask: { value: mask() }, uEnc: U.uEnc, uTime: time }, defines: { STEPS: low ? 12 : 22 }, vertexShader: SKY_VS, fragmentShader: POLAR ? POLAR_FS : NIGHT_FS, side: THREE.BackSide, depthWrite: false }), sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), m); sky.frustumCulled = false; sky.renderOrder = 9; scene.add(sky);
+    const m = new THREE.ShaderMaterial({ uniforms: { tMask: { value: mask() }, uEnc: U.uEnc, uTime: time }, defines: { STEPS: low ? 12 : 22 }, vertexShader: SKY_VS, fragmentShader: POLAR ? POLAR_FS : RAIN ? RAIN_FS : NIGHT_FS, side: THREE.BackSide, depthWrite: false }), sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 48, 24), m); sky.frustumCulled = false; sky.renderOrder = 9; scene.add(sky);
     const eq = neonLight(), pm = new THREE.PMREMGenerator(renderer); sky.userData.env = pm.fromEquirectangular(eq); pm.dispose(); eq.dispose(); return sky;
   }
   const t = image(DAY ? 'day.webp' : 'dusk.webp', false); t.wrapT = THREE.ClampToEdgeWrapping;
@@ -222,17 +234,17 @@ const AWN = [0xb5382c, 0x24584a, 0xd9a441, 0x2c4a6b, 0xe9e2d4].map((c) => ({ c, 
 export function buildCity(scene, mode = 'far') {
   const R = rng(7), blocks = cityBlocks(R, mode), walls = FRONTS.map(() => ({ p: [], n: [], u: [] })), stone = [], dark = [], glassy = [], bars = [], tiles = [[], [], []]; for (const a of AWN) a.l.length = 0;
   const b0 = P.BOUNDS;
-  const T = new Towers(DAY);
+  const T = new Towers(DAY), seen = (m) => { m.userData.mir = true; return m; };
   for (const b of blocks) {
     const dx = Math.max(b0.x0 - b.x, b.x - b0.x1, 0), dz = Math.max(b0.z0 - b.z, b.z - b0.z1, 0), near = Math.hypot(dx, dz) < 75;
     if (!near) { T.add(b, R, dark); continue; }
     if (b.h > 36) { const v = FRONTS[b.v], n = 4 + Math.floor(R() * 2), top = b.h; b.h = n * v.fl; tower(b, true, R, walls, stone, dark, glassy, bars); T.add({ x: b.x, z: b.z, w: b.w * 0.84, d: b.d * 0.84, h: top }, R, dark, b.h); b.h = top; } // a street front with shops, the tower stands back on top of it
     else tower(b, true, R, walls, stone, dark, glassy, bars, tiles);
   }
-  { const m = T.mesh(); if (m) scene.add(m); }
+  { const m = T.mesh(); if (m) scene.add(seen(m)); }
   walls.forEach((w, i) => {
     if (!w.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(w.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(w.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(w.u, 2)); g.computeBoundingSphere();
-    const me = new THREE.Mesh(g, frontMaterial(i, DAY ? 0.05 : 0.2)); me.castShadow = me.receiveShadow = true; scene.add(me);
+    const me = new THREE.Mesh(g, frontMaterial(i, DAY ? 0.05 : RAIN ? 0.1 : 0.2)); me.castShadow = me.receiveShadow = true; scene.add(seen(me));
   });
   const add = (l, m, cast = true) => { if (!l.length) return; const me = new THREE.Mesh(mergeGeos(l), m); me.castShadow = cast; me.receiveShadow = true; scene.add(me); };
   add(stone, triMaterial('form', { scale: 0.3, color: 0xdcd6cb })); add(dark, new THREE.MeshStandardMaterial({ color: 0x2b2e33, metalness: 0.5, roughness: 0.5 })); add(glassy, new THREE.MeshStandardMaterial({ color: 0x9fb4bb, roughness: 0.1, metalness: 0.3 }));
@@ -291,11 +303,11 @@ export function buildProps(scene, opt = {}) {
     const arm = new THREE.BoxGeometry(1.6, 0.12, 0.12); arm.translate(0.8, 0, 0); arm.rotateY(yaw); arm.translate(x, 8.9, z); lamps.push(arm);
     const head = new THREE.BoxGeometry(0.7, 0.18, 0.4); head.translate(1.5, 0, 0); head.rotateY(yaw); head.translate(x, 8.85, z); lamps.push(head); const lit = new THREE.BoxGeometry(0.6, 0.03, 0.31); lit.translate(1.5, 0, 0); lit.rotateY(yaw); lit.translate(x, 8.75, z); glow.push(lit); shine.push([x + Math.cos(yaw) * 1.5, 8.7, z - Math.sin(yaw) * 1.5, 1.5]);
   };
-  for (const [x, z, yaw] of lampSpots()) lampAt(x, z, yaw);
+  if (!RAIN) for (const [x, z, yaw] of lampSpots()) lampAt(x, z, yaw); // in the rain: lamps from rain.js
   if (P.MAP.tall) { const K = new Kit(); barriers(K, gates); K.build(scene); } // the gates are shut where one can ride up to them
   if (!DAY) glows(scene, shine); if (!DAY && glow.length) scene.add(new THREE.Mesh(mergeGeos(glow), new THREE.MeshBasicMaterial({ color: new THREE.Color(5.2, 3.7, 2.1) }))); // switched on in the evening
-  const lampMesh = new THREE.Mesh(mergeGeos(lamps), new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.6, roughness: 0.45 }));
-  lampMesh.castShadow = true; scene.add(lampMesh);
+  const lampMesh = lamps.length && new THREE.Mesh(mergeGeos(lamps), new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: 0.6, roughness: 0.45 }));
+  if (lampMesh) { lampMesh.castShadow = true; scene.add(lampMesh); }
   scene.add(new THREE.Mesh(mergeGeos(postG), metal));
   // benches + bins on the plaza edge
   const wood = new THREE.MeshStandardMaterial({ color: 0x9c6b42, roughness: 0.8 });
